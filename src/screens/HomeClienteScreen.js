@@ -51,7 +51,7 @@ export default function HomeClienteScreen({ route, navigation }) {
       <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
 
       <View style={s.header}>
-        <Image source={require("../../assets/kusawa-logo.png")} style={s.logo} resizeMode="contain" />
+        <Image source={require("../../assets/kusawa-logo-light.png")} style={s.logo} resizeMode="contain" />
         <TouchableOpacity onPress={confirmarLogout} style={s.logoutBtn}>
           <Text style={s.logoutIcon}>✕</Text>
         </TouchableOpacity>
