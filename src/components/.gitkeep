@@ -1,0 +1,6 @@
+# components/
+
+Componentes reutilizables de UI (PrimaryButton, InputCodigo, PagoCard,
+CuotaCard, EstadoCredito, LoadingOverlay, Header, ErrorState, EmptyState...).
+Se poblará a partir del Sprint 2, extrayendo piezas repetidas de las pantallas
+actuales.

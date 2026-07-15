@@ -1,0 +1,5 @@
+# navigation/
+
+Reservado para extraer el Stack.Navigator que hoy vive en App.js
+(rutas, tipos de params por pantalla) cuando se agreguen los módulos de
+Refinanciaciones, Desbloqueo, Soporte y Notificaciones.

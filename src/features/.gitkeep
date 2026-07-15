@@ -1,0 +1,5 @@
+# features/
+
+Agrupación futura por dominio (auth, contratos, pagos, notificaciones,
+refinanciaciones, desbloqueo, soporte) cuando la app crezca más allá de
+carpetas planas por tipo. No usar todavía en Sprint 1.

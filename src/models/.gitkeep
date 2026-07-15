@@ -1,0 +1,5 @@
+# models/
+
+Reservado para clases/entidades de dominio con lógica propia (por ejemplo,
+un modelo Contrato con métodos de cálculo), si en el futuro los tipos planos
+de src/types dejan de ser suficientes.
