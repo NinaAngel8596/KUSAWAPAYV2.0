@@ -37,20 +37,24 @@ MySQL
 ```
 api/            Un módulo por dominio (auth, contratos, ...). Es la única
                 capa que llama a client.ts.
-components/     UI reutilizable (Sprint 2+).
+components/     UI reutilizable (PrimaryButton, InputCodigo, EstadoCredito,
+                CuotaCard, LoadingOverlay, ErrorState, EmptyState, Header).
 config/         Configuración centralizada (constants, api, storage).
 context/        Contextos de React. Hoy: AuthContext.
 features/       Reservado para agrupar por dominio si la app crece (Sprint 3+).
 hooks/          Lógica de pantallas. Las pantallas solo consumen hooks.
 models/         Reservado para entidades de dominio con lógica propia.
-navigation/     Reservado para extraer el Stack.Navigator de App.js.
+navigation/     AppNavigator.tsx (Stack.Navigator + RootStackParamList tipado).
 screens/        Pantallas. No hacen fetch/axios directamente.
-services/       Legacy (solo pagosService.js, pendiente de migrar — ver ROADMAP).
 storage/        secureStorage.ts es el único módulo que conoce SecureStore.
 theme/          Colores, spacing, tipografía.
 types/          Interfaces compartidas (Cliente, Contrato, Dashboard...).
 utils/          Funciones puras sin dependencias externas.
 ```
+
+`src/services/` ya no existe: `authService.js` y `clientesService.js` se
+retiraron en el Sprint 1, y `pagosService.js` en el Sprint 2 (reemplazado
+por `api/pagos.ts`).
 
 ## Regla de capas
 
@@ -72,15 +76,19 @@ Ver `api/auth.ts` (`login`, `logout`, `me`) y `context/AuthContext.tsx`.
 
 ## Modo demo
 
-`src/demo/demoData.js` permite probar la app sin backend (código `DEMO123`
-o `DEMO`). `api/auth.ts` y `api/contratos.ts` detectan el modo demo antes de
-llamar a la red. Se desactiva con `DEMO_ENABLED = false`.
+`src/demo/demoData.js` permite probar la app sin backend, con varios
+escenarios seleccionables por código (`DEMO123`/`DEMO`, `DEMOVENCIDO`,
+`DEMOFIN`, `DEMOMULTI`). `api/auth.ts`, `api/contratos.ts` y `api/pagos.ts`
+detectan el modo demo antes de llamar a la red. Se desactiva con
+`DEMO_ENABLED = false` — sin tocar pantallas, hooks ni la capa de red.
 
-## Deuda técnica conocida (transicional)
+## Estado de la migración
 
-Sprint 1 migró **Auth** y **Contratos** a la arquitectura V2. El módulo de
-**Pagos** (`pagosService.js`, `api/wordpress.js`, `config/env.js`) todavía
-usa el patrón anterior (fetch + `env.js`) y convive con `config/api.ts` de
-forma temporal. Se resuelve migrando `api/pagos.ts` en un sprint futuro
-(ver ROADMAP.md) — momento en el que `wordpress.js` y `env.js` deben
-desaparecer.
+Sprint 1 migró **Auth** y **Contratos**; Sprint 2 migró **Pagos**
+(`api/pagos.ts` + `usePago`) y retiró todo el código legacy
+(`wordpress.js`, `env.js`, `pagosService.js`, `usePagoStatus.js`,
+`authService.js`, `clientesService.js`). Toda la app corre hoy sobre
+`api/client.ts` + `storage/secureStorage.ts` + hooks. No queda deuda
+técnica de arquitectura conocida — los próximos módulos (perfil,
+notificaciones, refinanciaciones) se construyen directamente sobre este
+patrón.

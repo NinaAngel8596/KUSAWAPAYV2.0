@@ -35,6 +35,17 @@ proyecto: ALTER TABLE `sales` + `login_codigo.php` + endpoint
 Acción WordPress: `kp_historial` (`{ dni }`, GET) — ya existe (equivalente
 a `historial_pagos.php`, sin modificar).
 
+## `api/pagos.ts`
+
+| Función | Descripción |
+|---|---|
+| `crearPagoQR(cuotaId, { demo, creditoId, monto })` | Genera el QR de pago de una cuota. Detecta modo demo. |
+| `consultarEstadoPago(pagoId, demo?)` | Consulta el estado actual de un pago (`pendiente`, `confirmado`, `expirado`, `cancelado`). |
+
+Acciones WordPress: `kp_crear_pago_qr` (POST) y `kp_estado_pago` (GET) — ya
+existían en `api/wordpress.js` (retirado en Sprint 2), sin cambios de
+contrato con el backend.
+
 ## Hooks
 
 | Hook | Envuelve |
@@ -42,10 +53,23 @@ a `historial_pagos.php`, sin modificar).
 | `useContrato(cliente)` | `obtenerContrato` — expone `{ dashboard, loading, refreshing, error, refresh }`. |
 | `useHistorial(cliente)` | `obtenerHistorial` — expone `{ historial, loading, error }`. |
 | `useCronograma(cliente)` | `obtenerCronograma` — expone `{ cronograma, loading, error }`. |
+| `usePago(cuotaId, { demo, creditoId, monto })` | Crea el QR y hace polling del estado — expone `{ creando, voucherUrl, pagoId, estado, error }`. Reemplaza a `usePagoStatus.js`. |
 
-## Pendiente (fuera de Sprint 1)
+## Componentes (`src/components/`)
 
-- `api/pagos.ts` — reemplazará a `services/pagosService.js` (`crearPagoQR`,
-  `consultarEstadoPago`), que hoy sigue usando `api/wordpress.js` +
-  `config/env.js`.
+| Componente | Uso |
+|---|---|
+| `PrimaryButton` | Botón único de la app: `variant="primary" \| "outline" \| "ghost"`, soporta `loading`/`disabled`. |
+| `InputCodigo` | Input estilizado del código de acceso (login). |
+| `EstadoCredito` | Tarjeta de "próximo pago" (chip + monto + fecha + botón pagar). |
+| `CuotaCard` | Fila de una cuota en el historial. |
+| `LoadingOverlay` | Estado de carga centrado a pantalla completa. |
+| `ErrorState` | Estado de error con acción opcional. |
+| `EmptyState` | Estado vacío (ej. sin historial). |
+| `Header` | Barra superior con el logo (variante clara) sobre fondo azul. |
+
+## Pendiente
+
 - `api/perfil.ts`, `api/notificaciones.ts` — no existen todavía.
+- `PagoCard` — se agrega cuando exista una vista de historial de pagos más
+  detallada que `CuotaCard` (ver ROADMAP).

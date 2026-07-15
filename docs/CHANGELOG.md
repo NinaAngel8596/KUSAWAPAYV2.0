@@ -57,8 +57,45 @@ funciones en vez de un único objeto fijo. Cuando el backend real esté
 listo, basta con `DEMO_ENABLED = false` — no hay que tocar pantallas,
 hooks ni la capa de red.
 
-### Sin cambios (fuera de alcance de este sprint)
-- `src/services/pagosService.js`, `src/api/wordpress.js`,
-  `src/config/env.js`, `src/hooks/usePagoStatus.js`,
-  `src/screens/RealizarPagoScreen.js`: el módulo de pagos se migrará en un
-  sprint futuro (`api/pagos.ts`).
+## Post Sprint 1 — Fixes
+
+- `fix(screens)`: `HomeClienteScreen` tenía una referencia colgante a una
+  función `cargar()` que ya no existía tras migrar al hook `useContrato`
+  (rompía el botón "Pagar ahora"). Corregido usando `refresh` del hook.
+- `fix(ui)`: `assets/kusawa-logo.png` tenía un fondo blanco opaco (no
+  transparente), por lo que se veía como un parche blanco sobre el header
+  azul. Se hizo transparente y se agregó `assets/kusawa-logo-light.png`
+  (wordmark en blanco, ícono naranja intacto) para usar sobre fondos
+  oscuros. `HomeClienteScreen` ahora usa la variante clara en su header.
+
+## Sprint 2 — Cierre de deuda técnica + componentes reutilizables
+
+### Agregado
+- `src/api/pagos.ts`: `crearPagoQR()`, `consultarEstadoPago()`.
+- `src/hooks/usePago.ts`: crea el QR y hace polling del estado (une lo que
+  antes estaba repartido entre `RealizarPagoScreen` y `usePagoStatus.js`).
+- `src/config/constants.ts`: `POLL_INTERVAL_MS`, `POLL_TIMEOUT_MS`
+  (antes en `config/env.js`).
+- `src/components/`: `PrimaryButton`, `InputCodigo`, `EstadoCredito`,
+  `CuotaCard`, `LoadingOverlay`, `ErrorState`, `EmptyState`, `Header`.
+- `src/navigation/AppNavigator.tsx`: `RootStackParamList` tipado + el
+  `Stack.Navigator` que antes vivía en `App.js`.
+
+### Cambiado
+- `LoginScreen`, `HomeClienteScreen`, `DetallesCuentaScreen`,
+  `RealizarPagoScreen`: reescritas para consumir los componentes nuevos y
+  `usePago` en vez de estilos/lógica inline duplicados.
+- `App.js`: queda mínimo (`AuthProvider` + `AppNavigator`).
+- `src/config/api.ts`: nota de migración actualizada (ya no depende de
+  `env.js`).
+
+### Eliminado
+- `src/services/pagosService.js` → reemplazado por `api/pagos.ts`.
+- `src/api/wordpress.js` → reemplazado por `api/client.ts` (`wpAction`).
+- `src/config/env.js` → reemplazado por `config/api.ts` + `config/constants.ts`.
+- `src/hooks/usePagoStatus.js` → reemplazado por `hooks/usePago.ts`.
+- `src/components/.gitkeep`, `src/navigation/.gitkeep` (carpetas ya con
+  contenido real).
+
+Con esto no queda ningún módulo usando el patrón anterior (fetch directo +
+`env.js`): toda la app pasa por `api/client.ts`.
