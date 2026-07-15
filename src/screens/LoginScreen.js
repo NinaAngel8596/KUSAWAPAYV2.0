@@ -4,12 +4,11 @@ import {
   ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
-import { loginConCodigo } from "../services/authService";
 import { validarCodigo } from "../utils/acceso";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
 
 export default function LoginScreen({ navigation }) {
-  const { iniciarSesion } = useAuth();
+  const { login } = useAuth();
   const [codigo, setCodigo]   = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState("");
@@ -21,10 +20,9 @@ export default function LoginScreen({ navigation }) {
     if (!v.ok) { setError(v.mensaje); return; }
     setLoading(true);
     try {
-      const resp = await loginConCodigo(v.valor);
-      if (resp.ok || resp.status) {
-        await iniciarSesion({ cliente: resp.data, token: resp.token });
-        navigation.replace("HomeCliente", { cliente: resp.data });
+      const resp = await login(v.valor);
+      if (resp.ok && resp.data) {
+        navigation.replace("HomeCliente", { cliente: resp.data.cliente });
       } else {
         setError(resp.message || "Código no encontrado. Verifica e intenta de nuevo.");
       }

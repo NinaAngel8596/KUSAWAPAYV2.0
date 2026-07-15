@@ -4,13 +4,13 @@ import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
 
 export default function SplashScreen({ navigation }) {
-  const { cliente, cargando } = useAuth();
+  const { cliente, loading } = useAuth();
   useEffect(() => {
-    if (cargando) return;
+    if (loading) return;
     const t = setTimeout(() =>
       navigation.replace(cliente ? "HomeCliente" : "Login", cliente ? { cliente } : undefined), 900);
     return () => clearTimeout(t);
-  }, [cargando, cliente]);
+  }, [loading, cliente]);
 
   return (
     <View style={styles.root}>

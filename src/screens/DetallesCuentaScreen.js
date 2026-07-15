@@ -1,25 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, StatusBar } from "react-native";
 import { useAuth } from "../context/AuthContext";
-import { getHistorialPagos } from "../services/clientesService";
+import { useHistorial } from "../hooks/useHistorial";
 import { fechaCorta } from "../utils/fecha";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
 
 export default function DetallesCuentaScreen({ route, navigation }) {
-  const { cliente, dashboard }   = route.params;
-  const { cerrarSesion: logout } = useAuth();
-  const [historial, setHistorial] = useState([]);
-  const [loading, setLoading]     = useState(true);
+  const { cliente, dashboard } = route.params;
+  const { logout } = useAuth();
+  const { historial, loading, error } = useHistorial(cliente);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await getHistorialPagos(cliente);
-        if (r.ok) setHistorial(r.data);
-      } catch { Alert.alert("Error","No se pudo cargar el historial"); }
-      finally { setLoading(false); }
-    })();
-  }, []);
+    if (error) Alert.alert("Error", "No se pudo cargar el historial");
+  }, [error]);
 
   const confirmarLogout = () =>
     Alert.alert("Cerrar sesión","¿Deseas salir?",[

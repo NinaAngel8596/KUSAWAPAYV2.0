@@ -1,32 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, Image, Alert,
   ActivityIndicator, ScrollView, RefreshControl, StatusBar,
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
-import { getDashboard } from "../services/clientesService";
+import { useContrato } from "../hooks/useContrato";
 import { fechaLarga } from "../utils/fecha";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
 
 export default function HomeClienteScreen({ route, navigation }) {
-  const { cliente }           = route.params;
-  const { cerrarSesion: logout } = useAuth();
-  const [loading, setLoading]     = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [dashboard, setDashboard] = useState(null);
+  const { cliente }  = route.params;
+  const { logout }   = useAuth();
+  const { dashboard, loading, refreshing, error, refresh } = useContrato(cliente);
 
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    if (error) Alert.alert("Error", error);
+  }, [error]);
 
-  const cargar = async () => {
-    try {
-      const r = await getDashboard(cliente);
-      if (r.ok) setDashboard(r.data);
-      else Alert.alert("Error", r.message || "No se pudo cargar la información");
-    } catch { Alert.alert("Error", "Revisa tu conexión"); }
-    finally { setLoading(false); setRefreshing(false); }
-  };
-
-  const onRefresh = () => { setRefreshing(true); cargar(); };
+  const onRefresh = () => refresh();
 
   const confirmarLogout = () =>
     Alert.alert("Cerrar sesión","¿Deseas salir de tu cuenta?",[
