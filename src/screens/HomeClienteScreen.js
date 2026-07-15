@@ -77,7 +77,7 @@ export default function HomeClienteScreen({ route, navigation }) {
           <Text style={s.monto}>S/ {proximo_pago.monto}</Text>
           <Text style={s.fechaVence}>Vence {fechaLarga(proximo_pago.fecha_vencimiento)}</Text>
           <TouchableOpacity style={s.btnPagar} onPress={() =>
-            navigation.navigate("RealizarPago",{ cliente, proximoPago:proximo_pago, onPagoExitoso:cargar })}
+            navigation.navigate("RealizarPago",{ cliente, proximoPago:proximo_pago, onPagoExitoso:refresh })}
             activeOpacity={0.85}>
             <Text style={s.btnPagarText}>Pagar ahora</Text>
           </TouchableOpacity>
