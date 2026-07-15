@@ -4,7 +4,7 @@
 
 import { wpAction } from "./client";
 import { WP_ACTIONS } from "../config/api";
-import { esSesionDemo, demoDashboard, demoHistorial } from "../demo/demoData";
+import { esSesionDemo, demoDashboardParaEscenario, demoHistorialParaEscenario } from "../demo/demoData";
 import type { ApiResult, Cliente, Cuota, Dashboard, HistorialItem } from "../types";
 
 interface HistorialResponse {
@@ -37,7 +37,9 @@ async function fetchVenta(cliente: Cliente): Promise<ApiResult<HistorialResponse
 
 /** Estado completo del contrato: próximo pago, progreso, resumen y cronograma. */
 export async function obtenerContrato(cliente: Cliente): Promise<ApiResult<Dashboard>> {
-  if (esSesionDemo(cliente)) return { ok: true, data: demoDashboard as Dashboard };
+  if (esSesionDemo(cliente)) {
+    return { ok: true, data: demoDashboardParaEscenario(cliente.escenario) as Dashboard };
+  }
 
   const ventaResp = await fetchVenta(cliente);
   if (!ventaResp.ok || !ventaResp.data) return { ok: false, message: ventaResp.message };
@@ -86,7 +88,9 @@ export async function obtenerCronograma(cliente: Cliente): Promise<ApiResult<Cuo
 
 /** Historial de pagos ya confirmados/pendientes del contrato activo. */
 export async function obtenerHistorial(cliente: Cliente): Promise<ApiResult<HistorialItem[]>> {
-  if (esSesionDemo(cliente)) return { ok: true, data: demoHistorial as HistorialItem[] };
+  if (esSesionDemo(cliente)) {
+    return { ok: true, data: demoHistorialParaEscenario(cliente.escenario) as HistorialItem[] };
+  }
 
   const ventaResp = await fetchVenta(cliente);
   if (!ventaResp.ok || !ventaResp.data) return { ok: false, data: [] };

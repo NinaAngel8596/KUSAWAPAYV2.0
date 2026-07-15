@@ -12,7 +12,7 @@ import {
   leerToken,
   eliminarSesion,
 } from "../storage/secureStorage";
-import { esCodigoDemo, demoCliente } from "../demo/demoData";
+import { esCodigoDemo, demoClienteParaCodigo } from "../demo/demoData";
 import type { ApiResult, Cliente, ContratoActivo, SesionLogin } from "../types";
 
 interface LoginCodigoResponse {
@@ -34,7 +34,7 @@ async function persistirSesion(sesion: SesionLogin): Promise<void> {
  */
 export async function login(codigoAcceso: string): Promise<ApiResult<SesionLogin>> {
   if (esCodigoDemo(codigoAcceso)) {
-    const cliente = demoCliente as Cliente;
+    const cliente = demoClienteParaCodigo(codigoAcceso) as Cliente;
     const contratoActivo: ContratoActivo = { credito_id: cliente.credito_id, venta_idx: cliente.venta_idx };
     const sesion: SesionLogin = { cliente, contratoActivo, token: "demo-token" };
     await persistirSesion(sesion);

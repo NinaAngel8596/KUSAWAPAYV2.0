@@ -8,6 +8,8 @@ export interface Cliente {
   nombre: string;
   dni: string;
   demo?: boolean;
+  /** Solo presente en modo demo: identifica el escenario simulado (ver demo/demoData.js). */
+  escenario?: string;
 }
 
 export interface ContratoActivo {

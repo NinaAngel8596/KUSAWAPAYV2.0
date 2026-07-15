@@ -38,6 +38,25 @@
 - `src/storage/secureStore.js` → reemplazado por `storage/secureStorage.ts`.
 - `src/api/contrato.ts` (stub vacío) → reemplazado por `api/contratos.ts`.
 
+## Post Sprint 1 — Data de prueba enriquecida
+
+Para no bloquear el desarrollo frontend mientras se espera el backend de
+Julio (`login_codigo.php` / `kp_login_codigo`), se amplió el modo demo con
+varios escenarios seleccionables por código:
+
+- `DEMO123` / `DEMO` → crédito al día.
+- `DEMOVENCIDO` → cuota vencida.
+- `DEMOFIN` → crédito completado.
+- `DEMOMULTI` → crédito recién iniciado (base para probar selector de
+  contratos en un sprint futuro).
+
+`src/demo/demoData.js` ahora expone `demoClienteParaCodigo()`,
+`demoDashboardParaEscenario()` y `demoHistorialParaEscenario()`.
+`api/auth.ts` y `api/contratos.ts` se actualizaron para usar estas
+funciones en vez de un único objeto fijo. Cuando el backend real esté
+listo, basta con `DEMO_ENABLED = false` — no hay que tocar pantallas,
+hooks ni la capa de red.
+
 ### Sin cambios (fuera de alcance de este sprint)
 - `src/services/pagosService.js`, `src/api/wordpress.js`,
   `src/config/env.js`, `src/hooks/usePagoStatus.js`,
