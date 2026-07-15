@@ -151,7 +151,7 @@ export function demoHistorialParaEscenario(escenario) {
 
 export const demoHistorial = HISTORIALES.al_dia;
 
-// ── Simulación de pago (usada por pagosService.js / usePagoStatus.js) ──
+// ── Simulación de pago (usada por api/pagos.ts) ──────────────────────────
 let _ts = null;
 export const crearPagoDemo  = () => { _ts = Date.now(); return { pago_id:"demo-pago", voucher_url:null, demo:true }; };
 export const estadoPagoDemo = () => (!_ts || Date.now()-_ts < 5000) ? "pendiente" : "confirmado";

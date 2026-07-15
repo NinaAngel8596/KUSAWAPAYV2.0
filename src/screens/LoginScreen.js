@@ -1,18 +1,18 @@
 import React, { useState } from "react";
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView,
+  View, Text, StyleSheet, Image, KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
 import { validarCodigo } from "../utils/acceso";
-import { colors, radius, spacing, fontSize, shadow } from "../theme";
+import PrimaryButton from "../components/PrimaryButton";
+import InputCodigo from "../components/InputCodigo";
+import { colors, spacing, fontSize } from "../theme";
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
   const [codigo, setCodigo]   = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState("");
-  const [focused, setFocused] = useState(false);
 
   const handleLogin = async () => {
     setError("");
@@ -41,24 +41,12 @@ export default function LoginScreen({ navigation }) {
 
         <Text style={styles.subtitle}>Ingresa el código de tu crédito</Text>
 
-        <View style={[styles.inputWrap, focused && styles.inputFocused]}>
-          <Text style={styles.icon}>🔑</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ej: KUS-7F3K-9A2D"
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            value={codigo}
-            onChangeText={t => { setCodigo(t); setError(""); }}
-            maxLength={20}
-            editable={!loading}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            returnKeyType="go"
-            onSubmitEditing={handleLogin}
-          />
-        </View>
+        <InputCodigo
+          value={codigo}
+          onChangeText={(t) => { setCodigo(t); setError(""); }}
+          onSubmitEditing={handleLogin}
+          editable={!loading}
+        />
 
         {!!error && (
           <View style={styles.errorBox}>
@@ -66,11 +54,7 @@ export default function LoginScreen({ navigation }) {
           </View>
         )}
 
-        <TouchableOpacity style={[styles.btn, loading && styles.btnOff]} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
-          {loading
-            ? <ActivityIndicator color={colors.white} />
-            : <Text style={styles.btnText}>Ingresar</Text>}
-        </TouchableOpacity>
+        <PrimaryButton title="Ingresar" onPress={handleLogin} loading={loading} style={styles.btn} />
 
         <View style={styles.divider}>
           <View style={styles.divLine} />
@@ -98,17 +82,10 @@ const styles = StyleSheet.create({
 
   subtitle: { fontSize:fontSize.md, color:colors.textSecondary, textAlign:"center", marginBottom:32, lineHeight:22 },
 
-  inputWrap:    { flexDirection:"row", alignItems:"center", width:"100%", backgroundColor:colors.surfaceGray, borderRadius:radius.pill, borderWidth:1.5, borderColor:colors.border, paddingHorizontal:20, marginBottom:12, height:54 },
-  inputFocused: { borderColor:colors.accent, backgroundColor:colors.white },
-  icon:  { fontSize:18, marginRight:10 },
-  input: { flex:1, fontSize:fontSize.md, color:colors.textPrimary, letterSpacing:1.5, height:"100%" },
-
-  errorBox:  { width:"100%", backgroundColor:colors.dangerBg, borderRadius:radius.md, paddingHorizontal:16, paddingVertical:10, marginBottom:12 },
+  errorBox:  { width:"100%", backgroundColor:colors.dangerBg, borderRadius:14, paddingHorizontal:16, paddingVertical:10, marginBottom:12 },
   errorText: { color:colors.danger, fontSize:fontSize.sm, textAlign:"center" },
 
-  btn:    { width:"100%", height:54, backgroundColor:colors.accent, borderRadius:radius.pill, alignItems:"center", justifyContent:"center", marginBottom:28, ...shadow.btn },
-  btnOff: { backgroundColor:colors.disabled, elevation:0, shadowOpacity:0 },
-  btnText:{ color:colors.white, fontSize:fontSize.lg, fontWeight:"600", letterSpacing:0.3 },
+  btn: { width:"100%", marginBottom:28 },
 
   divider: { flexDirection:"row", alignItems:"center", width:"100%", marginBottom:16 },
   divLine: { flex:1, height:0.5, backgroundColor:colors.border },
