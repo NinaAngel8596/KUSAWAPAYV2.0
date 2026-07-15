@@ -29,11 +29,24 @@ proyecto: ALTER TABLE `sales` + `login_codigo.php` + endpoint
 | Función | Descripción |
 |---|---|
 | `obtenerContrato(cliente)` | Dashboard completo: próximo pago, progreso, resumen, equipo, cronograma. |
-| `obtenerCronograma(cliente)` | Solo el arreglo de cuotas. |
-| `obtenerHistorial(cliente)` | Historial de pagos ya confirmados. |
+| `obtenerCronograma(cliente)` | Arreglo completo de cuotas (pagadas, pendientes y vencidas). |
+| `obtenerHistorial(cliente)` | **Solo** pagos ya confirmados (recibos: fecha, monto, método). No incluye pendientes ni vencidas — para eso está `obtenerCronograma`. |
 
-Acción WordPress: `kp_historial` (`{ dni }`, GET) — ya existe (equivalente
-a `historial_pagos.php`, sin modificar).
+Acción WordPress: `kp_historial` (`{ dni }`, GET) — ya existe, reenvía a
+`historial_pagos.php` (sin modificar).
+
+Notas del mapeo, escritas contra la forma real de `historial_pagos.php`
+(no un supuesto):
+- La venta del cliente se busca por `sale_id === credito_id`, no por
+  posición en el arreglo `ventas` (el orden lo decide el backend).
+- `venta.resumen.proxima_cuota` ya viene calculado por el backend — no se
+  recalcula recorriendo el cronograma.
+- `vencida` es un booleano propio de cada cuota; `estado_app` solo vale
+  `"pendiente"` o `"pagado"` (nunca `"overdue"`).
+- Los montos llegan como número (`150.5`), no como string — se formatean
+  con `.toFixed(2)` en `api/contratos.ts`.
+- `historial_pagos[].estado_label` real es `"Pagado"` (no `"Confirmado"`);
+  `CuotaCard` acepta ambos por compatibilidad con el modo demo.
 
 ## `api/pagos.ts`
 

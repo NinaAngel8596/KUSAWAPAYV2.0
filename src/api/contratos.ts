@@ -1,38 +1,84 @@
 // Módulo de contratos. Reemplaza a services/clientesService.js: toda la
 // lógica de dashboard/cronograma/historial vive aquí, y las pantallas la
 // consumen a través de hooks/useContrato, useCronograma y useHistorial.
+//
+// El mapeo de campos de este archivo está escrito contra la forma real de
+// historial_pagos.php (no un supuesto): montos como número (no string),
+// "vencida" es un booleano propio de cada cuota (estado_app solo vale
+// "pendiente" o "pagado", nunca "overdue"), y la próxima cuota ya viene
+// calculada por el backend en venta.resumen.proxima_cuota. Ver
+// docs/API.md y docs/SECURITY.md para el contrato completo.
 
 import { wpAction } from "./client";
 import { WP_ACTIONS } from "../config/api";
 import { esSesionDemo, demoDashboardParaEscenario, demoHistorialParaEscenario } from "../demo/demoData";
 import type { ApiResult, Cliente, Cuota, Dashboard, HistorialItem } from "../types";
 
+interface ProximaCuotaApi {
+  numero: number;
+  vencimiento: string;
+  monto: number;
+  pendiente: number;
+  vencida: boolean;
+}
+
+interface CuotaApi {
+  numero: number;
+  vencimiento: string;
+  monto: number;
+  pendiente: number;
+  estado_app: "pendiente" | "pagado";
+  vencida: boolean;
+}
+
+interface HistorialPagoApi {
+  fecha: string;
+  monto: number;
+  metodo_label?: string;
+  metodo?: string;
+  estado_label?: string;
+}
+
+interface VentaApi {
+  sale_id: number;
+  equipo?: { marca?: string; modelo?: string };
+  resumen?: {
+    saldo?: number;
+    cuotas_total?: number;
+    cuotas_pagadas?: number;
+    proxima_cuota?: ProximaCuotaApi | null;
+  };
+  cronograma?: CuotaApi[];
+  historial_pagos?: HistorialPagoApi[];
+}
+
 interface HistorialResponse {
   ok: boolean;
   found?: boolean;
   message?: string;
-  ventas: Array<{
-    cronograma?: Cuota[];
-    resumen?: Record<string, string>;
-    equipo?: { marca?: string; modelo?: string };
-    historial_pagos?: Array<{
-      estado_label?: string;
-      monto?: string | number;
-      metodo_label?: string;
-      metodo?: string;
-      fecha?: string;
-    }>;
-  }>;
+  ventas: VentaApi[];
 }
 
-async function fetchVenta(cliente: Cliente): Promise<ApiResult<HistorialResponse["ventas"][number]>> {
+/**
+ * Busca la venta del cliente logueado dentro del arreglo que devuelve
+ * historial_pagos.php. Se hace por sale_id (= credito_id), no por
+ * posición: el orden del arreglo lo decide el backend y no es estable.
+ * venta_idx queda solo como fallback si por algún motivo no hay credito_id.
+ */
+async function fetchVenta(cliente: Cliente): Promise<ApiResult<VentaApi>> {
   const resp = await wpAction<HistorialResponse>(WP_ACTIONS.HISTORIAL, { dni: cliente.dni }, "GET");
   if (!resp?.ok || !resp.found) {
     return { ok: false, message: resp?.message || "No se encontró información" };
   }
-  const venta = resp.ventas[cliente.venta_idx ?? 0];
-  if (!venta) return { ok: false, message: "Crédito no encontrado" };
-  return { ok: true, data: venta };
+
+  const creditoId = Number(cliente.credito_id);
+  const venta = Number.isFinite(creditoId)
+    ? resp.ventas.find((v) => v.sale_id === creditoId)
+    : undefined;
+
+  const fallback = venta ?? resp.ventas[cliente.venta_idx ?? 0];
+  if (!fallback) return { ok: false, message: "Crédito no encontrado" };
+  return { ok: true, data: fallback };
 }
 
 /** Estado completo del contrato: próximo pago, progreso, resumen y cronograma. */
@@ -45,33 +91,34 @@ export async function obtenerContrato(cliente: Cliente): Promise<ApiResult<Dashb
   if (!ventaResp.ok || !ventaResp.data) return { ok: false, message: ventaResp.message };
   const venta = ventaResp.data;
 
+  const resumen = venta.resumen || {};
   const cronograma: Cuota[] = venta.cronograma || [];
-  const proximaCuota = cronograma.find((c) => c.estado_app === "pendiente" || c.estado_app === "overdue");
-  const totalCuotas = cronograma.length;
-  const pagadas = cronograma.filter((c) => c.estado_app === "pagado").length;
+  const proxima = resumen.proxima_cuota ?? null;
+  const totalCuotas = resumen.cuotas_total ?? cronograma.length;
+  const pagadas = resumen.cuotas_pagadas ?? cronograma.filter((c) => c.estado_app === "pagado").length;
   const porcentaje = totalCuotas > 0 ? Math.round((pagadas / totalCuotas) * 100) : 0;
 
   let diasRestantes: number | null = null;
-  if (proximaCuota?.vencimiento) {
-    const [y, m, d] = proximaCuota.vencimiento.split("-").map(Number);
+  if (proxima?.vencimiento) {
+    const [y, m, d] = proxima.vencimiento.split("-").map(Number);
     diasRestantes = Math.ceil((new Date(y, m - 1, d).getTime() - Date.now()) / 86400000);
   }
 
   const dashboard: Dashboard = {
-    tiene_prestamo_activo: !!proximaCuota,
-    prestamo_completado: !proximaCuota && pagadas === totalCuotas,
+    tiene_prestamo_activo: !!proxima,
+    prestamo_completado: !proxima && totalCuotas > 0 && pagadas === totalCuotas,
     tiempo_restante_dias: diasRestantes,
-    proximo_pago: proximaCuota
+    proximo_pago: proxima
       ? {
-          id: String(proximaCuota.numero),
-          monto: parseFloat(String(proximaCuota.pendiente ?? proximaCuota.monto ?? 0)).toFixed(2),
-          fecha_vencimiento: proximaCuota.vencimiento as string,
-          numero: Number(proximaCuota.numero),
-          vencida: proximaCuota.estado_app === "overdue",
+          id: String(proxima.numero),
+          monto: Number(proxima.pendiente ?? proxima.monto ?? 0).toFixed(2),
+          fecha_vencimiento: proxima.vencimiento,
+          numero: Number(proxima.numero),
+          vencida: !!proxima.vencida,
         }
       : null,
     progreso_pago: { porcentaje, pagadas, total: totalCuotas },
-    resumen: venta.resumen || {},
+    resumen: { saldo: Number(resumen.saldo ?? 0).toFixed(2) },
     equipo: venta.equipo || {},
     cronograma,
   };
@@ -86,7 +133,11 @@ export async function obtenerCronograma(cliente: Cliente): Promise<ApiResult<Cuo
   return { ok: true, data: resp.data.cronograma };
 }
 
-/** Historial de pagos ya confirmados/pendientes del contrato activo. */
+/**
+ * Historial de pagos ya CONFIRMADOS del contrato activo (recibos reales,
+ * con fecha y método de pago). No incluye cuotas pendientes ni vencidas
+ * — para eso está obtenerCronograma().
+ */
 export async function obtenerHistorial(cliente: Cliente): Promise<ApiResult<HistorialItem[]>> {
   if (esSesionDemo(cliente)) {
     return { ok: true, data: demoHistorialParaEscenario(cliente.escenario) as HistorialItem[] };
@@ -97,8 +148,8 @@ export async function obtenerHistorial(cliente: Cliente): Promise<ApiResult<Hist
 
   const historial: HistorialItem[] = (ventaResp.data.historial_pagos || []).map((p, i) => ({
     numero_cuota: i + 1,
-    estado: p.estado_label || "Confirmado",
-    monto: parseFloat(String(p.monto || 0)).toFixed(2),
+    estado: p.estado_label || "Pagado",
+    monto: Number(p.monto || 0).toFixed(2),
     metodo_pago: p.metodo_label || p.metodo || "—",
     fecha_pago_real: p.fecha ? p.fecha.split(" ")[0] : null,
     fecha_vencimiento: null,

@@ -99,3 +99,30 @@ hooks ni la capa de red.
 
 Con esto no queda ningún módulo usando el patrón anterior (fetch directo +
 `env.js`): toda la app pasa por `api/client.ts`.
+
+## Post Sprint 2 — Alineación con el backend real
+
+Julio compartió el código real de `historial_pagos.php` y el esquema de
+`sales`. Se corrigió `api/contratos.ts` para que coincida con el
+contrato real en vez de un supuesto:
+
+- La venta se busca por `sale_id === credito_id`, ya no por posición
+  (`venta_idx`) en el arreglo `ventas`.
+- `vencida` se lee directo del campo booleano de cada cuota — antes se
+  derivaba (mal) de `estado_app === "overdue"`, que en la práctica nunca
+  ocurre (`estado_app` solo vale `"pendiente"` o `"pagado"`), así que
+  ninguna cuota se marcaba como vencida.
+- Los montos se formatean con `.toFixed(2)` porque el backend los envía
+  como número, no como string.
+- Se usa `venta.resumen.proxima_cuota` (ya calculado por el backend) en
+  vez de recorrer el cronograma para encontrarlo.
+- `obtenerHistorial()` refleja que `historial_pagos` solo trae pagos
+  confirmados (`estado_label: "Pagado"`) — las cuotas pendientes/vencidas
+  se consultan con `obtenerCronograma()`. `CuotaCard` acepta `"Pagado"` y
+  `"Confirmado"` (modo demo) como pagado.
+- `docs/SECURITY.md` se actualizó con el esquema real de `sales`:
+  `codigo_acceso` debe ser una columna nueva y aleatoria — **no**
+  reutilizar `idoperacion` (es secuencial: `P_2`, `P_3`... y por lo tanto
+  adivinable), y `credito_id` debe ser `sales.id` (coincide con `sale_id`
+  de `historial_pagos.php`). Se agregó también el ejemplo de la acción de
+  WordPress `kp_historial` con el header `X-API-Key` real.

@@ -3,9 +3,9 @@ import { View, Text, StyleSheet } from "react-native";
 import { fechaCorta } from "../utils/fecha";
 import { colors, radius, spacing, fontSize } from "../theme";
 
-/** Fila del historial de cuotas (pagada / pendiente / vencida). */
+/** Fila del historial de pagos. "Pagado" es la etiqueta real del backend; "Confirmado" se mantiene por compatibilidad con el modo demo. */
 export default function CuotaCard({ item, isLast = false }) {
-  const ok = item.estado === "Confirmado";
+  const ok = item.estado === "Pagado" || item.estado === "Confirmado";
   const bad = item.estado === "Vencida";
 
   return (
