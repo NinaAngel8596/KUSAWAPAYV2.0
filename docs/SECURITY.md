@@ -83,11 +83,41 @@ WHERE codigo_acceso IS NULL;
 `UNIQUE`; con pocas filas es prácticamente imposible pero conviene
 chequear).
 
-### 2. `login_codigo.php` (en `angel.jportales.com`, junto a `historial_pagos.php`)
+### 2. Columna `codigo_verificado_at` en `sales` (confirmación de venta)
+
+El primer login exitoso con un `codigo_acceso` también sirve como prueba
+de que la venta se completó correctamente (el cliente recibió su código y
+pudo entrar). Eso se registra en una columna aparte — **no** se mezcla
+con `status`, que ya se usa para el ciclo de vida del préstamo
+(`active`/`paid`/etc.):
+
+```sql
+ALTER TABLE sales ADD COLUMN codigo_verificado_at DATETIME NULL;
+```
+
+`login_codigo.php` debe actualizarla, pero **solo la primera vez**
+(el `WHERE codigo_verificado_at IS NULL` hace que sea idempotente — logins
+posteriores con el mismo código no la vuelven a tocar):
+
+```php
+$pdo->prepare(
+  'UPDATE sales SET codigo_verificado_at = NOW() WHERE id = ? AND codigo_verificado_at IS NULL'
+)->execute([$saleId]);
+```
+
+`app.kusawa.com.pe` (la plataforma de ventas) comparte la misma base de
+datos, así que puede leer esta columna directamente para saber si una
+venta ya fue confirmada por el cliente — no hace falta un webhook para
+esto. Si más adelante se necesita una notificación instantánea (ej.
+avisar al asesor apenas se confirma), se agrega ahí, pero no es parte de
+este alcance.
+
+### 3. `login_codigo.php` (en `angel.jportales.com`, junto a `historial_pagos.php`)
 
 Recibe `codigo` por POST (mismo esquema de autenticación por `X-API-Key`
 que ya usa `historial_pagos.php` — ver `inc/historial_api_keys.php`),
-busca en `sales` por `codigo_acceso` y responde:
+busca en `sales` por `codigo_acceso`, actualiza `codigo_verificado_at`
+(paso 2) y responde:
 
 Éxito:
 ```json
@@ -132,7 +162,7 @@ Notas sobre los campos (basadas en el esquema real de `sales`):
 Ya **no hace falta** un `venta_idx` — se eliminó esa dependencia en el
 frontend (`api/contratos.ts` ahora busca por `sale_id`).
 
-### 3. Endpoint WordPress `kp_login_codigo`
+### 4. Endpoint WordPress `kp_login_codigo`
 
 Mismo patrón que la acción que reenvía a `historial_pagos.php`: recibe la
 petición en `admin-ajax.php` (sin key), agrega el `X-API-Key` del lado
