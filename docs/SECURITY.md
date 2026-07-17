@@ -83,13 +83,25 @@ WHERE codigo_acceso IS NULL;
 `UNIQUE`; con pocas filas es prácticamente imposible pero conviene
 chequear).
 
-### 2. Columna `codigo_verificado_at` en `sales` (confirmación de venta)
+### 2. Columna `codigo_verificado_at` en `sales` (confirmación de acceso — no de MDM)
 
-El primer login exitoso con un `codigo_acceso` también sirve como prueba
-de que la venta se completó correctamente (el cliente recibió su código y
-pudo entrar). Eso se registra en una columna aparte — **no** se mezcla
-con `status`, que ya se usa para el ciclo de vida del préstamo
-(`active`/`paid`/etc.):
+**Importante — qué significa y qué NO significa esta columna.** El primer
+login exitoso con un `codigo_acceso` solo confirma que el cliente recibió
+su código y pudo entrar a KusawaPay. **No** confirma que el equipo quedó
+correctamente bloqueado por NuovoPay/Trustonic — esa es una verificación
+distinta, que ya está automatizada por separado (vía IMEI/QR) y no tiene
+relación con que el cliente abra la app meses después. Son dos señales
+independientes, de dos sistemas distintos:
+
+- MDM (NuovoPay/Trustonic) → confirma que el equipo quedó bloqueado.
+  Ya automatizado, fuera del alcance de este documento.
+- `codigo_verificado_at` → confirma que el cliente accedió a KusawaPay.
+  Es lo único que cubre este endpoint.
+
+Por eso esta columna se guarda aparte y **no** se mezcla con `status`
+(que ya se usa para el ciclo de vida del préstamo — `active`/`paid`/etc.
+— y probablemente ya refleja el resultado del MDM). No declarar una venta
+como "100% exitosa" basándose solo en `codigo_verificado_at`.
 
 ```sql
 ALTER TABLE sales ADD COLUMN codigo_verificado_at DATETIME NULL;
