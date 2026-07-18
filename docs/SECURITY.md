@@ -66,11 +66,18 @@ key. `login_codigo.php` debe seguir exactamente el mismo patrón.
   `storage/secureStorage.ts`.
 - `eliminarSesion()` borra las tres claves al hacer logout.
 
-## Pendientes de backend (fuera del alcance frontend)
+## Backend (fuera del alcance frontend) — ✅ implementado y verificado
 
-Es lo único que falta para dejar de depender del modo demo. El trabajo
-de Julio sobre `idoperacion` (formato `KUS-ABCD-ID`) ya está hecho y no
-se toca. Falta solo esto — dos piezas chicas y bien separadas:
+**Actualización:** todo lo de esta sección ya está construido y probado de
+punta a punta en producción — `ALTER TABLE` corrida, `backend/login_codigo.php`
+subido a `angel.jportales.com`, acción `kp_login_codigo` agregada al
+`functions.php` de WordPress, y login real confirmado desde la app (ver
+`docs/CHANGELOG.md`, sección "Login real en producción"). Se deja el resto
+de la sección tal cual, como referencia de cómo quedó armado.
+
+El trabajo de Julio sobre `idoperacion` (formato `KUS-ABCD-ID`) ya estaba
+hecho y no se tocó. Esto era lo que faltaba — dos piezas chicas y bien
+separadas:
 
 ### 0. Lo más importante, dicho una sola vez y bien directo
 

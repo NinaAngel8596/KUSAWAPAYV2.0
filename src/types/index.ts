@@ -41,6 +41,23 @@ export interface Cuota {
   estado_app?: EstadoCuotaApp;
 }
 
+/**
+ * Liquidación: monto para cancelar el crédito de una sola vez (capital
+ * pendiente + una parte proporcional del interés pendiente). Solo aparece
+ * cuando disponible=true — el backend ya decide cuándo tiene sentido
+ * ofrecerla (ej. no se ofrece si falta una sola cuota). No confundir con
+ * proximo_pago: son dos montos distintos, el cliente elige uno u otro.
+ */
+export interface Liquidacion {
+  disponible: boolean;
+  monto: string;
+  montoLabel: string;
+  vencimiento: string | null;
+  vencimientoTexto: string | null;
+  reciboNo: string | null;
+  cuotasFaltantes: number;
+}
+
 export interface Dashboard {
   tiene_prestamo_activo: boolean;
   prestamo_completado: boolean;
@@ -50,6 +67,7 @@ export interface Dashboard {
   resumen: Record<string, string>;
   equipo: { marca?: string; modelo?: string };
   cronograma: Cuota[];
+  liquidacion: Liquidacion | null;
 }
 
 export interface HistorialItem {

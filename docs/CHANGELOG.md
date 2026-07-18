@@ -126,3 +126,50 @@ contrato real en vez de un supuesto:
   adivinable), y `credito_id` debe ser `sales.id` (coincide con `sale_id`
   de `historial_pagos.php`). Se agregó también el ejemplo de la acción de
   WordPress `kp_historial` con el header `X-API-Key` real.
+
+## Login real en producción — idoperacion + codigo_verificado_at
+
+Decisión final (documentada en `docs/SECURITY.md`): en vez de la columna
+`codigo_acceso` propuesta arriba, se reutiliza `sales.idoperacion` tal cual
+(riesgo aceptado, compensado con rate limiting). Se construyó y verificó de
+punta a punta:
+
+- `backend/login_codigo.php`: nuevo endpoint en `angel.jportales.com`,
+  junto a `historial_pagos.php` (mismo esquema de `X-API-Key`, mismo
+  `db()`). Busca por `idoperacion` ignorando guiones de los dos lados
+  (`REPLACE(UPPER(idoperacion), '-', '')`), y marca
+  `sales.codigo_verificado_at = NOW()` la primera vez, solamente.
+  `ALTER TABLE sales ADD COLUMN codigo_verificado_at DATETIME NULL;` ya se
+  corrió en producción.
+- Acción `kp_login_codigo` agregada en el `functions.php` de WordPress,
+  mismo patrón que `kp_proxy_historial` ya existente para
+  `historial_pagos.php`.
+- `fix(auth)`: `utils/acceso.js` normalizaba el código quitándole los
+  guiones para que sea más fácil de tipear, pero el backend comparaba
+  exigiéndolos — se ajustó `login_codigo.php` para comparar ignorando
+  guiones de ambos lados, así el cliente puede escribir el código con o sin
+  guiones indistintamente.
+- Probado end-to-end: curl directo a `login_codigo.php`, curl vía proxy
+  WordPress, y login real desde la app con un `idoperacion` de producción.
+  `codigo_verificado_at` confirmado en la base tras el primer login.
+
+### Liquidación (cancelar el crédito de una sola vez)
+
+`historial_pagos.php` expone `venta.resumen.opciones_pago.liquidacion`
+(monto para cancelar todo el crédito de una vez, distinto de la próxima
+cuota) — ya se mostraba en el portal web (`portal_pagos`) pero no existía
+en la app. Se agregó:
+
+- `types/index.ts`: nuevo tipo `Liquidacion` + campo `Dashboard.liquidacion`.
+- `api/contratos.ts`: mapea `opciones_pago.liquidacion` (solo si
+  `disponible: true`) a `Dashboard.liquidacion`. También se corrigió un
+  desajuste de tipos preexistente: `cronograma` traía `monto`/`pendiente`
+  como número directo desde la API sin formatear a string (roto contra el
+  tipo compartido `Cuota`).
+- `components/LiquidacionCard.js` (nuevo): tarjeta informativa, mismo
+  estilo que `EstadoCredito` — vencimiento, N° de recibo, cuotas restantes
+  y monto. No se renderiza si `liquidacion` es `null`.
+- `HomeClienteScreen`: la muestra debajo de la tarjeta de próximo pago.
+- `demo/demoData.js`: los 4 escenarios ahora incluyen `liquidacion` (con
+  `completado` en `null`, ya que un crédito pagado no tiene nada que
+  liquidar) para poder previsualizar la tarjeta sin depender del backend.

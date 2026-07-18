@@ -19,10 +19,13 @@ directamente: siempre a través de los hooks en `src/hooks/`.
 | `logout()` | Borra la sesión persistida. |
 | `me()` | Restaura la sesión guardada (usado al abrir la app, en `AuthContext`). |
 
-Acción WordPress: `kp_login_codigo` (`{ codigo }`) — **pendiente de
-implementación en backend**, a cargo de Julio (ver custom instructions del
-proyecto: ALTER TABLE `sales` + `login_codigo.php` + endpoint
-`kp_login_codigo`).
+Acción WordPress: `kp_login_codigo` (`{ codigo }`) — **ya en producción**,
+verificada de punta a punta (`login_codigo.php` en `angel.jportales.com` +
+la acción en `functions.php` de WordPress). Busca por `sales.idoperacion`
+ignorando guiones (`normalizarCodigo` en `utils/acceso.js` se los quita
+antes de enviar; el backend hace lo mismo con `REPLACE(..., '-', '')` para
+que de igual si el cliente los escribe o no). Marca
+`sales.codigo_verificado_at` la primera vez que el código se usa con éxito.
 
 ## `api/contratos.ts`
 
@@ -47,6 +50,15 @@ Notas del mapeo, escritas contra la forma real de `historial_pagos.php`
   con `.toFixed(2)` en `api/contratos.ts`.
 - `historial_pagos[].estado_label` real es `"Pagado"` (no `"Confirmado"`);
   `CuotaCard` acepta ambos por compatibilidad con el modo demo.
+- `venta.resumen.opciones_pago.liquidacion` (cuando `disponible: true`) es
+  el monto para cancelar el crédito de una sola vez — distinto de
+  `proxima_cuota`. Se mapea a `Dashboard.liquidacion` y se muestra con
+  `LiquidacionCard`, igual que la tarjeta "Liquidación" del portal web
+  (`portal_pagos`). El backend también manda un desglose interno
+  (`capital_pendiente`, `interes_pendiente`, `alpha`, `cargo_administrativo`
+  — este último ya marcado `cargo_administrativo_deprecated: true`) que el
+  frontend no usa; solo se toman `monto_label`, `vencimiento`, `recibo_no` y
+  `cuotas_faltantes`.
 
 ## `api/pagos.ts`
 
@@ -75,6 +87,7 @@ contrato con el backend.
 | `PrimaryButton` | Botón único de la app: `variant="primary" \| "outline" \| "ghost"`, soporta `loading`/`disabled`. |
 | `InputCodigo` | Input estilizado del código de acceso (login). |
 | `EstadoCredito` | Tarjeta de "próximo pago" (chip + monto + fecha + botón pagar). |
+| `LiquidacionCard` | Tarjeta informativa de liquidación (cancelar todo el crédito de una vez). No se muestra si `liquidacion` es `null`. |
 | `CuotaCard` | Fila de una cuota en el historial. |
 | `LoadingOverlay` | Estado de carga centrado a pantalla completa. |
 | `ErrorState` | Estado de error con acción opcional. |

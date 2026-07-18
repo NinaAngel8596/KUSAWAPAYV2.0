@@ -71,6 +71,11 @@ const DASHBOARDS = {
     resumen: { total_financiado: "1500.00", total_pagado: "900.00", saldo: "600.00" },
     equipo: { marca: "Samsung", modelo: "Galaxy A15" },
     cronograma: [],
+    liquidacion: {
+      disponible: true, monto: "540.00", montoLabel: "S/ 540.00",
+      vencimiento: "2026-07-30", vencimientoTexto: "Jueves, 30 de julio del 2026",
+      reciboNo: "DEMO-LIQ-7", cuotasFaltantes: 4,
+    },
   },
   vencido: {
     tiene_prestamo_activo: true,
@@ -84,6 +89,11 @@ const DASHBOARDS = {
     resumen: { total_financiado: "1800.00", total_pagado: "540.00", saldo: "1260.00" },
     equipo: { marca: "Xiaomi", modelo: "Redmi Note 13" },
     cronograma: [],
+    liquidacion: {
+      disponible: true, monto: "1150.00", montoLabel: "S/ 1150.00",
+      vencimiento: "2026-07-10", vencimientoTexto: "Viernes, 10 de julio del 2026",
+      reciboNo: "DEMO-LIQ-4", cuotasFaltantes: 7,
+    },
   },
   completado: {
     tiene_prestamo_activo: false,
@@ -94,6 +104,7 @@ const DASHBOARDS = {
     resumen: { total_financiado: "1200.00", total_pagado: "1200.00", saldo: "0.00" },
     equipo: { marca: "Motorola", modelo: "Moto G54" },
     cronograma: [],
+    liquidacion: null,
   },
   multi_credito: {
     tiene_prestamo_activo: true,
@@ -107,6 +118,11 @@ const DASHBOARDS = {
     resumen: { total_financiado: "2200.00", total_pagado: "220.00", saldo: "1980.00" },
     equipo: { marca: "Samsung", modelo: "Galaxy A55" },
     cronograma: [],
+    liquidacion: {
+      disponible: true, monto: "1980.00", montoLabel: "S/ 1980.00",
+      vencimiento: "2026-07-23", vencimientoTexto: "Jueves, 23 de julio del 2026",
+      reciboNo: "DEMO-LIQ-2", cuotasFaltantes: 9,
+    },
   },
 };
 

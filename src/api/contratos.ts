@@ -39,6 +39,16 @@ interface HistorialPagoApi {
   estado_label?: string;
 }
 
+interface LiquidacionApi {
+  disponible: boolean;
+  monto: number;
+  monto_label: string;
+  vencimiento?: string | null;
+  vencimiento_texto?: string | null;
+  recibo_no?: string | null;
+  cuotas_faltantes?: number;
+}
+
 interface VentaApi {
   sale_id: number;
   equipo?: { marca?: string; modelo?: string };
@@ -47,6 +57,9 @@ interface VentaApi {
     cuotas_total?: number;
     cuotas_pagadas?: number;
     proxima_cuota?: ProximaCuotaApi | null;
+    // "liquidación" = cancelar el crédito de una sola vez (distinto de
+    // proxima_cuota). Solo se ofrece cuando el backend decide que aplica.
+    opciones_pago?: { liquidacion?: LiquidacionApi };
   };
   cronograma?: CuotaApi[];
   historial_pagos?: HistorialPagoApi[];
@@ -92,11 +105,32 @@ export async function obtenerContrato(cliente: Cliente): Promise<ApiResult<Dashb
   const venta = ventaResp.data;
 
   const resumen = venta.resumen || {};
-  const cronograma: Cuota[] = venta.cronograma || [];
+  // El backend manda monto/pendiente como número; Cuota (tipo compartido con
+  // la UI) los espera como string ya formateado, igual que el resto de este
+  // archivo (ver proximo_pago y resumen.saldo más abajo).
+  const cronograma: Cuota[] = (venta.cronograma || []).map((c) => ({
+    ...c,
+    monto: Number(c.monto ?? 0).toFixed(2),
+    pendiente: Number(c.pendiente ?? 0).toFixed(2),
+  }));
   const proxima = resumen.proxima_cuota ?? null;
   const totalCuotas = resumen.cuotas_total ?? cronograma.length;
   const pagadas = resumen.cuotas_pagadas ?? cronograma.filter((c) => c.estado_app === "pagado").length;
   const porcentaje = totalCuotas > 0 ? Math.round((pagadas / totalCuotas) * 100) : 0;
+
+  const liqApi = resumen.opciones_pago?.liquidacion;
+  const liquidacion: Dashboard["liquidacion"] =
+    liqApi && liqApi.disponible
+      ? {
+          disponible: true,
+          monto: Number(liqApi.monto ?? 0).toFixed(2),
+          montoLabel: liqApi.monto_label ?? `S/ ${Number(liqApi.monto ?? 0).toFixed(2)}`,
+          vencimiento: liqApi.vencimiento ?? null,
+          vencimientoTexto: liqApi.vencimiento_texto ?? null,
+          reciboNo: liqApi.recibo_no ?? null,
+          cuotasFaltantes: liqApi.cuotas_faltantes ?? 0,
+        }
+      : null;
 
   let diasRestantes: number | null = null;
   if (proxima?.vencimiento) {
@@ -121,6 +155,7 @@ export async function obtenerContrato(cliente: Cliente): Promise<ApiResult<Dashb
     resumen: { saldo: Number(resumen.saldo ?? 0).toFixed(2) },
     equipo: venta.equipo || {},
     cronograma,
+    liquidacion,
   };
 
   return { ok: true, data: dashboard };
