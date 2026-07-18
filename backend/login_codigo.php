@@ -222,14 +222,19 @@ try {
 
   api_rate_limit_login($codigo);
 
+  // Se compara ignorando guiones de los dos lados: el frontend le quita los
+  // guiones al código antes de enviarlo (más fácil de tipear para el
+  // cliente), así que "KUSCTMD2" tiene que matchear igual contra el
+  // idoperacion real "KUS-CTMD-2" guardado en la base.
+  $codigoSinGuiones = str_replace('-', '', $codigo);
   $st = db()->prepare("
     SELECT s.id, s.cliente_id, s.customer_name, s.customer_id, s.codigo_verificado_at
     FROM sales s
-    WHERE UPPER(s.idoperacion) = :codigo
+    WHERE REPLACE(UPPER(s.idoperacion), '-', '') = :codigo
       AND LOWER(COALESCE(s.status,'')) <> 'cancelled'
     LIMIT 1
   ");
-  $st->execute(['codigo' => $codigo]);
+  $st->execute(['codigo' => $codigoSinGuiones]);
   $sale = $st->fetch(PDO::FETCH_ASSOC);
 
   if (!$sale) {

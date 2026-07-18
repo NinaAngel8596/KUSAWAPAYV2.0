@@ -1,7 +1,9 @@
-// Los códigos reales (idoperacion, ej. "KUS-CTMD-2") llevan guiones — solo
-// se quita el espacio en blanco, nunca el guion, para que coincida
-// exactamente con lo que busca login_codigo.php en la base de datos.
-export const normalizarCodigo = (v) => (v||"").toUpperCase().replace(/\s/g,"");
+// Los códigos reales (idoperacion, ej. "KUS-CTMD-2") llevan guiones, pero
+// escribirlos a mano es más incómodo que sin ellos. Se quitan acá para que
+// el cliente no tenga que tipearlos — login_codigo.php compara ignorando
+// guiones de los dos lados (ver backend/login_codigo.php), así que da igual
+// si el cliente los escribe o no: siempre matchea contra el idoperacion real.
+export const normalizarCodigo = (v) => (v||"").toUpperCase().replace(/[\s-]/g,"");
 
 export function validarCodigo(valor) {
   const limpio = normalizarCodigo(valor);
