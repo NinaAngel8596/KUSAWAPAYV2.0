@@ -3,8 +3,15 @@ import { View, Text, StyleSheet } from "react-native";
 import PrimaryButton from "./PrimaryButton";
 import { colors, spacing, fontSize } from "../theme";
 
-/** Estado de error centrado, con acción opcional (ej. "Volver"). */
-export default function ErrorState({ emoji = "⚠️", message, actionLabel, onAction }) {
+export interface ErrorStateProps {
+  emoji?: string;
+  message?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+/** Estado de error centrado, con acción opcional (ej. "Volver"/"Reintentar"). */
+export default function ErrorState({ emoji = "⚠️", message, actionLabel, onAction }: ErrorStateProps) {
   return (
     <View style={styles.center}>
       <Text style={styles.emoji}>{emoji}</Text>

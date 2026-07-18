@@ -2,9 +2,15 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { fechaCorta } from "../utils/fecha";
 import { colors, radius, spacing, fontSize } from "../theme";
+import type { HistorialItem } from "../types";
+
+export interface CuotaCardProps {
+  item: HistorialItem;
+  isLast?: boolean;
+}
 
 /** Fila del historial de pagos. "Pagado" es la etiqueta real del backend; "Confirmado" se mantiene por compatibilidad con el modo demo. */
-export default function CuotaCard({ item, isLast = false }) {
+export default function CuotaCard({ item, isLast = false }: CuotaCardProps) {
   const ok = item.estado === "Pagado" || item.estado === "Confirmado";
   const bad = item.estado === "Vencida";
 

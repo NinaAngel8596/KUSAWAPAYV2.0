@@ -2,8 +2,22 @@ import React, { useState } from "react";
 import { View, TextInput, Text, StyleSheet } from "react-native";
 import { colors, radius, fontSize } from "../theme";
 
+export interface InputCodigoProps {
+  value: string;
+  onChangeText: (texto: string) => void;
+  onSubmitEditing?: () => void;
+  editable?: boolean;
+  placeholder?: string;
+}
+
 /** Input estilizado para el código de acceso del contrato (login). */
-export default function InputCodigo({ value, onChangeText, onSubmitEditing, editable = true, placeholder = "Ej: KUS-7F3K-9A2D" }) {
+export default function InputCodigo({
+  value,
+  onChangeText,
+  onSubmitEditing,
+  editable = true,
+  placeholder = "Ej: KUS-7F3K-9A2D",
+}: InputCodigoProps) {
   const [focused, setFocused] = useState(false);
 
   return (

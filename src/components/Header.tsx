@@ -2,8 +2,12 @@ import React from "react";
 import { View, Image, TouchableOpacity, Text, StyleSheet } from "react-native";
 import { colors, spacing } from "../theme";
 
+export interface HeaderProps {
+  onLogout?: () => void;
+}
+
 /** Header superior con el logo (variante clara) sobre fondo azul marino. */
-export default function Header({ onLogout }) {
+export default function Header({ onLogout }: HeaderProps) {
   return (
     <View style={styles.header}>
       <Image source={require("../../assets/kusawa-logo-light.png")} style={styles.logo} resizeMode="contain" />

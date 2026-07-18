@@ -3,9 +3,16 @@ import { View, Text, StyleSheet } from "react-native";
 import PrimaryButton from "./PrimaryButton";
 import { fechaLarga } from "../utils/fecha";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
+import type { ProximoPago } from "../types";
+
+export interface EstadoCreditoProps {
+  proximoPago: ProximoPago;
+  tiempoRestanteDias: number | null;
+  onPagar: () => void;
+}
 
 /** Tarjeta de "próximo pago": chip de estado, monto, fecha y botón de pago. */
-export default function EstadoCredito({ proximoPago, tiempoRestanteDias, onPagar }) {
+export default function EstadoCredito({ proximoPago, tiempoRestanteDias, onPagar }: EstadoCreditoProps) {
   const vencida = proximoPago?.vencida;
 
   return (

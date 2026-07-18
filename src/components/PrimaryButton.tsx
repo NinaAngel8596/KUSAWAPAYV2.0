@@ -1,13 +1,33 @@
 import React from "react";
-import { TouchableOpacity, Text, ActivityIndicator, StyleSheet } from "react-native";
+import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
+
+export type PrimaryButtonVariant = "primary" | "outline" | "ghost";
+
+export interface PrimaryButtonProps {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  variant?: PrimaryButtonVariant;
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+}
 
 /**
  * Botón único para toda la app. variant="primary" (CTA principal, pill con
  * fondo naranja), "outline" (borde + texto de un color, por defecto accent)
  * o "ghost" (borde neutro, texto secundario — para acciones de cancelar).
  */
-export default function PrimaryButton({ title, onPress, loading = false, disabled = false, variant = "primary", color, style }) {
+export default function PrimaryButton({
+  title,
+  onPress,
+  loading = false,
+  disabled = false,
+  variant = "primary",
+  color,
+  style,
+}: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
   const outlineColor = color || colors.accent;
 
