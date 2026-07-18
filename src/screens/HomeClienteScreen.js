@@ -7,7 +7,6 @@ import { useAuth } from "../context/AuthContext";
 import { useContrato } from "../hooks/useContrato";
 import Header from "../components/Header";
 import EstadoCredito from "../components/EstadoCredito";
-import LiquidacionCard from "../components/LiquidacionCard";
 import LoadingOverlay from "../components/LoadingOverlay";
 import PrimaryButton from "../components/PrimaryButton";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
@@ -38,7 +37,7 @@ export default function HomeClienteScreen({ route, navigation }) {
     </View>
   );
 
-  const { tiempo_restante_dias, proximo_pago, progreso_pago, equipo, liquidacion } = dashboard;
+  const { tiempo_restante_dias, proximo_pago, progreso_pago, equipo } = dashboard;
 
   return (
     <View style={s.root}>
@@ -58,8 +57,6 @@ export default function HomeClienteScreen({ route, navigation }) {
           tiempoRestanteDias={tiempo_restante_dias}
           onPagar={() => navigation.navigate("RealizarPago", { cliente, proximoPago: proximo_pago, onPagoExitoso: refresh })}
         />
-
-        <LiquidacionCard liquidacion={liquidacion} />
 
         {/* Progreso */}
         <View style={s.card}>
