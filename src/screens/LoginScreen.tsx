@@ -2,13 +2,17 @@ import React, { useState } from "react";
 import {
   View, Text, StyleSheet, Image, KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../context/AuthContext";
 import { validarCodigo } from "../utils/acceso";
 import PrimaryButton from "../components/PrimaryButton";
 import InputCodigo from "../components/InputCodigo";
 import { colors, spacing, fontSize } from "../theme";
+import type { RootStackParamList } from "../navigation/AppNavigator";
 
-export default function LoginScreen({ navigation }) {
+type Props = NativeStackScreenProps<RootStackParamList, "Login">;
+
+export default function LoginScreen({ navigation }: Props) {
   const { login } = useAuth();
   const [codigo, setCodigo]   = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,7 +21,7 @@ export default function LoginScreen({ navigation }) {
   const handleLogin = async () => {
     setError("");
     const v = validarCodigo(codigo);
-    if (!v.ok) { setError(v.mensaje); return; }
+    if (!v.ok) { setError(v.mensaje || "Código inválido"); return; }
     setLoading(true);
     try {
       const resp = await login(v.valor);

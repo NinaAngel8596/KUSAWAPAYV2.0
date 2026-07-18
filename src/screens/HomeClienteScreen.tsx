@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Alert,
   ScrollView, RefreshControl, StatusBar,
 } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../context/AuthContext";
 import { useContrato } from "../hooks/useContrato";
 import Header from "../components/Header";
@@ -10,8 +11,11 @@ import EstadoCredito from "../components/EstadoCredito";
 import LoadingOverlay from "../components/LoadingOverlay";
 import PrimaryButton from "../components/PrimaryButton";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
+import type { RootStackParamList } from "../navigation/AppNavigator";
 
-export default function HomeClienteScreen({ route, navigation }) {
+type Props = NativeStackScreenProps<RootStackParamList, "HomeCliente">;
+
+export default function HomeClienteScreen({ route, navigation }: Props) {
   const { cliente }  = route.params;
   const { logout }   = useAuth();
   const { dashboard, loading, refreshing, error, refresh } = useContrato(cliente);
@@ -32,7 +36,7 @@ export default function HomeClienteScreen({ route, navigation }) {
     <View style={s.center}>
       <Text style={s.bigEmoji}>🎉</Text>
       <Text style={s.completadoTitle}>¡Estás al día!</Text>
-      <Text style={s.completadoSub}>{dashboard?.mensaje || "No tienes cuotas pendientes."}</Text>
+      <Text style={s.completadoSub}>No tienes cuotas pendientes.</Text>
       <PrimaryButton title="Cerrar sesión" onPress={confirmarLogout} variant="outline" />
     </View>
   );
@@ -52,11 +56,13 @@ export default function HomeClienteScreen({ route, navigation }) {
         <Text style={s.greeting}>Hola, {cliente.nombre?.split(" ")[0] || "cliente"} 👋</Text>
         {!!equipo?.marca && <Text style={s.greetingSub}>{equipo.marca} {equipo.modelo}</Text>}
 
-        <EstadoCredito
-          proximoPago={proximo_pago}
-          tiempoRestanteDias={tiempo_restante_dias}
-          onPagar={() => navigation.navigate("RealizarPago", { cliente, proximoPago: proximo_pago, onPagoExitoso: refresh })}
-        />
+        {!!proximo_pago && (
+          <EstadoCredito
+            proximoPago={proximo_pago}
+            tiempoRestanteDias={tiempo_restante_dias}
+            onPagar={() => navigation.navigate("RealizarPago", { cliente, proximoPago: proximo_pago, onPagoExitoso: refresh })}
+          />
+        )}
 
         {/* Progreso */}
         <View style={s.card}>

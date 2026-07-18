@@ -1,13 +1,17 @@
 import React, { useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity, StatusBar } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../context/AuthContext";
 import { useHistorial } from "../hooks/useHistorial";
 import LoadingOverlay from "../components/LoadingOverlay";
 import EmptyState from "../components/EmptyState";
 import CuotaCard from "../components/CuotaCard";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
+import type { RootStackParamList } from "../navigation/AppNavigator";
 
-export default function DetallesCuentaScreen({ route, navigation }) {
+type Props = NativeStackScreenProps<RootStackParamList, "DetallesCuenta">;
+
+export default function DetallesCuentaScreen({ route, navigation }: Props) {
   const { cliente, dashboard } = route.params;
   const { logout } = useAuth();
   const { historial, loading, error } = useHistorial(cliente);

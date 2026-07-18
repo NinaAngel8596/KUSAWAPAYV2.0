@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Alert, StatusBar } from "react-native";
 import { WebView } from "react-native-webview";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { usePago } from "../hooks/usePago";
 import { esSesionDemo } from "../demo/demoData";
 import { fechaLarga } from "../utils/fecha";
@@ -8,8 +9,11 @@ import LoadingOverlay from "../components/LoadingOverlay";
 import ErrorState from "../components/ErrorState";
 import PrimaryButton from "../components/PrimaryButton";
 import { colors, radius, spacing, fontSize, shadow } from "../theme";
+import type { RootStackParamList } from "../navigation/AppNavigator";
 
-export default function RealizarPagoScreen({ route, navigation }) {
+type Props = NativeStackScreenProps<RootStackParamList, "RealizarPago">;
+
+export default function RealizarPagoScreen({ route, navigation }: Props) {
   const { cliente, proximoPago, onPagoExitoso } = route.params;
   const demo = esSesionDemo(cliente);
 
@@ -59,11 +63,13 @@ export default function RealizarPagoScreen({ route, navigation }) {
             <Text style={s.demoLabel}>Modo demostración</Text>
             <Text style={s.demoSub}>El pago se confirmará automáticamente en 5 segundos.</Text>
           </View>
-        ) : (
-          <WebView source={{ uri:voucherUrl }} style={{flex:1}}
+        ) : voucherUrl ? (
+          <WebView source={{ uri: voucherUrl }} style={{flex:1}}
             startInLoadingState
             renderLoading={()=><View style={s.center}><ActivityIndicator size="large" color={colors.accent}/></View>}
           />
+        ) : (
+          <View style={s.center}><ActivityIndicator size="large" color={colors.accent}/></View>
         )}
       </View>
 
