@@ -25,22 +25,30 @@ infraestructura.
 - [x] KUS-103 Extraer `navigation/AppNavigator.tsx` desde `App.js`, con
   `RootStackParamList` tipado.
 
-Pendiente (no depende del frontend):
-- Backend: `ALTER TABLE sales ADD codigo_acceso`, `login_codigo.php`,
-  endpoint `kp_login_codigo` (Julio). Mientras tanto, el modo demo
-  (`demo/demoData.js`) desbloquea el desarrollo frontend — ver CHANGELOG.
+Backend — ✅ hecho (ver `docs/SECURITY.md` y `docs/CHANGELOG.md`):
+- `sales.idoperacion` reutilizado como código de login (no se agregó
+  `codigo_acceso`), `sales.codigo_verificado_at`, `backend/login_codigo.php`
+  y la acción `kp_login_codigo` en WordPress — probado de punta a punta en
+  producción. El modo demo (`demo/demoData.js`) sigue disponible como
+  fallback, ya no es el único camino.
 
-## Sprint 3 (propuesto)
+## Sprint 3 (en curso)
 
+- [x] Liquidación (`opciones_pago.liquidacion`) mostrada en el historial
+  de pagos (`DetallesCuentaScreen`).
 - `PagoCard` (si se agrega una vista de historial/lista de pagos con más
   detalle que `CuotaCard`).
-- Selector de contrato activo cuando un cliente tiene varios créditos
-  (base de datos demo `DEMOMULTI` ya preparada para esto).
 - Tipar las pantallas (`.js` → `.tsx`) apoyándose en `RootStackParamList`.
+
+**Descartado:** selector de contrato activo dentro de una misma sesión.
+La autenticación es por contrato (un `idoperacion` = un crédito), no por
+cliente — si alguien tiene varios créditos, entra con el código de cada
+uno por separado. Un selector adentro de la app iría en contra de esa
+decisión de arquitectura (ver `docs/SECURITY.md`, "Modelo de
+autenticación"), así que no se construye.
 
 ## Sprints futuros (visión de producto)
 
-- Consultar contratos (múltiples créditos por cliente).
 - Pagar cuotas.
 - Notificaciones push.
 - Solicitar refinanciaciones.

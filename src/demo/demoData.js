@@ -1,5 +1,7 @@
 // MODO DEMO — permite construir y probar toda la app sin depender del
-// backend real (login_codigo.php / kp_login_codigo, a cargo de Julio).
+// backend real. El backend real (login_codigo.php / kp_login_codigo) ya
+// está en producción (ver docs/SECURITY.md); esto queda como fallback para
+// seguir probando sin tocar datos reales.
 //
 // Cada código simula un escenario distinto de cliente/contrato. Ingresa
 // cualquiera de estos códigos en el login:
@@ -7,8 +9,7 @@
 //   DEMO123 / DEMO   → crédito al día (60% pagado, próximo pago vigente)
 //   DEMOVENCIDO      → crédito con una cuota vencida
 //   DEMOFIN          → crédito completado (sin cuotas pendientes)
-//   DEMOMULTI        → cliente con crédito recién iniciado (para probar
-//                      selector de contratos en un sprint futuro)
+//   DEMOMULTI        → crédito recién iniciado
 //
 // Para desactivar el modo demo en producción: DEMO_ENABLED = false.
 
