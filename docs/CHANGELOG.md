@@ -166,10 +166,57 @@ en la app. Se agregó:
   desajuste de tipos preexistente: `cronograma` traía `monto`/`pendiente`
   como número directo desde la API sin formatear a string (roto contra el
   tipo compartido `Cuota`).
-- `components/LiquidacionCard.js` (nuevo): tarjeta informativa, mismo
-  estilo que `EstadoCredito` — vencimiento, N° de recibo, cuotas restantes
-  y monto. No se renderiza si `liquidacion` es `null`.
-- `HomeClienteScreen`: la muestra debajo de la tarjeta de próximo pago.
 - `demo/demoData.js`: los 4 escenarios ahora incluyen `liquidacion` (con
   `completado` en `null`, ya que un crédito pagado no tiene nada que
   liquidar) para poder previsualizar la tarjeta sin depender del backend.
+
+**Corrección posterior:** se probó primero como `components/LiquidacionCard.js`
+mostrada en `HomeClienteScreen`, pero se decidió que solo tiene que
+aparecer en `DetallesCuentaScreen` (historial de pagos) — se sacó de Home
+y el componente se eliminó (quedaba sin uso). Además, `DetallesCuentaScreen`
+ya tenía una tarjeta "Monto a liquidar" propia que usaba `resumen.saldo`
+(saldo total, sin descuento); se corrigió para que use
+`dashboard.liquidacion` (el monto real, con el descuento de interés).
+
+## Sprint 3 — Observabilidad + TypeScript completo
+
+### Observabilidad (base interna, sin dependencias externas)
+
+- `utils/logger.ts` (nuevo): único punto de logging de la app —
+  `logger.debug/info/warn/error`. Silencioso en producción salvo
+  warn/error. Ningún otro archivo debe llamar a `console.*` directamente.
+- `components/ErrorBoundary.tsx` (nuevo): envuelve `<AppNavigator/>` en
+  `App.js`. Antes, un error de render tiraba toda la app a una pantalla
+  blanca sin ningún registro; ahora se loguea (stack + componentStack) y
+  se muestra `ErrorState` con botón "Reintentar".
+- `api/client.ts`: los interceptors ahora miden duración y loggean cada
+  request (acción de WordPress extraída del body/params, status,
+  duración) — `debug` si sale bien, `error` si falla. Es el único punto
+  por donde pasa toda la red de la app.
+
+Queda listo para conectar un servicio externo (Sentry u otro) más
+adelante tocando solo `logger.ts` — se decidió explícitamente no sumarlo
+todavía.
+
+### TypeScript completo en screens/ y components/
+
+Se migraron **todas** las pantallas (`SplashScreen`, `LoginScreen`,
+`HomeClienteScreen`, `DetallesCuentaScreen`, `RealizarPagoScreen`) y
+**todos** los componentes reutilizables (`PrimaryButton`, `InputCodigo`,
+`EstadoCredito`, `CuotaCard`, `LoadingOverlay`, `ErrorState`,
+`EmptyState`, `Header`) de `.js` a `.tsx`. `tsc --noEmit` corre limpio
+sobre todo `src/`.
+
+- Cada pantalla usa `NativeStackScreenProps<RootStackParamList, "Nombre">`
+  para tipar `route`/`navigation` — ya no hay props sin tipar en
+  `route.params`.
+- Fixes menores que salieron al tipar (sin cambio de comportamiento):
+  `HomeClienteScreen` tenía una referencia muerta a `dashboard.mensaje`
+  (nunca existió en el tipo `Dashboard`); `SplashScreen` separó en
+  if/else una navegación condicional que React Navigation no tipaba bien
+  con una sola llamada; `RealizarPagoScreen` ahora solo monta `<WebView/>`
+  cuando `voucherUrl` ya existe (antes se le podía pasar `undefined` al
+  `source.uri` sin que nadie lo notara).
+- Quedan en `.js` (a propósito, no son pantallas ni componentes):
+  `demo/demoData.js`, `utils/acceso.js`, `utils/fecha.js`,
+  `theme/index.js` — lógica/datos puros, sin JSX ni props que tipar.

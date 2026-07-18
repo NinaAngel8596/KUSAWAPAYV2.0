@@ -92,6 +92,17 @@ contrato con el backend.
 | `ErrorState` | Estado de error con acción opcional. |
 | `EmptyState` | Estado vacío (ej. sin historial). |
 | `Header` | Barra superior con el logo (variante clara) sobre fondo azul. |
+| `ErrorBoundary` | Envuelve `<AppNavigator/>` en `App.js`. Captura errores de render, los loggea (`utils/logger.ts`) y muestra `ErrorState` con botón "Reintentar". |
+
+Todos, en `.tsx` — ver `docs/CHANGELOG.md`, "Sprint 3".
+
+## Observabilidad
+
+- `utils/logger.ts` — único punto de logging (`debug`/`info`/`warn`/
+  `error`). Nada más en la app debe llamar a `console.*` directamente.
+- `api/client.ts` loggea acción + status + duración de cada request
+  (`debug` si ok, `error` si falla).
+- Ver `docs/ARCHITECTURE.md`, sección "Observabilidad", para el detalle.
 
 ## Pendiente
 

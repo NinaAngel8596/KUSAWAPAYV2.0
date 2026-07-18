@@ -36,9 +36,15 @@ Backend — ✅ hecho (ver `docs/SECURITY.md` y `docs/CHANGELOG.md`):
 
 - [x] Liquidación (`opciones_pago.liquidacion`) mostrada en el historial
   de pagos (`DetallesCuentaScreen`).
+- [x] Tipar pantallas y componentes (`.js` → `.tsx`) apoyándose en
+  `RootStackParamList`. `tsc --noEmit` corre limpio sobre todo `src/`.
+- [x] Observabilidad — base interna: `utils/logger.ts` (único punto de
+  logging), `components/ErrorBoundary.tsx` (envuelve `AppNavigator`,
+  evita pantalla blanca en errores de render) y logging de fallos/duración
+  de red en `api/client.ts`. Sin dependencias externas — ver
+  `docs/ARCHITECTURE.md`, sección "Observabilidad".
 - `PagoCard` (si se agrega una vista de historial/lista de pagos con más
   detalle que `CuotaCard`).
-- Tipar las pantallas (`.js` → `.tsx`) apoyándose en `RootStackParamList`.
 
 **Descartado:** selector de contrato activo dentro de una misma sesión.
 La autenticación es por contrato (un `idoperacion` = un crédito), no por
