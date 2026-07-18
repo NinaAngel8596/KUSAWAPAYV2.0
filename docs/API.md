@@ -52,9 +52,9 @@ Notas del mapeo, escritas contra la forma real de `historial_pagos.php`
   `CuotaCard` acepta ambos por compatibilidad con el modo demo.
 - `venta.resumen.opciones_pago.liquidacion` (cuando `disponible: true`) es
   el monto para cancelar el crédito de una sola vez — distinto de
-  `proxima_cuota`. Se mapea a `Dashboard.liquidacion` y se muestra con
-  `LiquidacionCard`, igual que la tarjeta "Liquidación" del portal web
-  (`portal_pagos`). El backend también manda un desglose interno
+  `proxima_cuota`. Se mapea a `Dashboard.liquidacion` y se muestra
+  únicamente en `DetallesCuentaScreen` (historial de pagos), no en el Home
+  — decisión explícita para no duplicarla. El backend también manda un desglose interno
   (`capital_pendiente`, `interes_pendiente`, `alpha`, `cargo_administrativo`
   — este último ya marcado `cargo_administrativo_deprecated: true`) que el
   frontend no usa; solo se toman `monto_label`, `vencimiento`, `recibo_no` y
@@ -87,7 +87,6 @@ contrato con el backend.
 | `PrimaryButton` | Botón único de la app: `variant="primary" \| "outline" \| "ghost"`, soporta `loading`/`disabled`. |
 | `InputCodigo` | Input estilizado del código de acceso (login). |
 | `EstadoCredito` | Tarjeta de "próximo pago" (chip + monto + fecha + botón pagar). |
-| `LiquidacionCard` | Tarjeta informativa de liquidación (cancelar todo el crédito de una vez). No se muestra si `liquidacion` es `null`. |
 | `CuotaCard` | Fila de una cuota en el historial. |
 | `LoadingOverlay` | Estado de carga centrado a pantalla completa. |
 | `ErrorState` | Estado de error con acción opcional. |
