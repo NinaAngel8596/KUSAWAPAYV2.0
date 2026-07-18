@@ -33,17 +33,15 @@ export default function DetallesCuentaScreen({ route, navigation }) {
           <EmptyState message="Aún no tienes pagos registrados." />
         ) : (
           <>
-          {!!dashboard?.resumen?.saldo && (
+          {!!dashboard?.liquidacion?.disponible && (
             <View style={s.liquidCard}>
               <View style={s.liquidLeft}>
                 <Text style={s.liquidLabel}>Monto a liquidar</Text>
                 <Text style={s.liquidSub}>
-                  {dashboard.progreso_pago
-                    ? `${dashboard.progreso_pago.total - dashboard.progreso_pago.pagadas} cuota(s) pendientes`
-                    : "Saldo total restante"}
+                  {dashboard.liquidacion.cuotasFaltantes} cuota(s) pendientes
                 </Text>
               </View>
-              <Text style={s.liquidMonto}>S/ {dashboard.resumen.saldo}</Text>
+              <Text style={s.liquidMonto}>{dashboard.liquidacion.montoLabel}</Text>
             </View>
           )}
 
