@@ -2,19 +2,36 @@
 
 ## Modelo de autenticación
 
-- **No se autentica por DNI.** Cada crédito (venta) tiene un identificador
-  único `codigo_acceso`, que pertenece al contrato, no al cliente.
-- Un mismo DNI puede tener varios créditos activos, cada uno con su propio
-  `codigo_acceso` (ej. `KUS8A2F91`, `KUS7D3K11`).
+- **No se autentica por DNI.** Cada crédito (venta) se identifica con su
+  propio código — hoy, `sales.idoperacion` (formato `KUS-ABCD-1506`, ya
+  implementado por Julio para todo el sistema administrativo).
+- Un mismo DNI puede tener varios créditos activos, cada uno con su
+  propio `idoperacion`.
 - El login se hace con ese código (`api/auth.ts` → `login(codigoAcceso)`).
 - Tras un login exitoso, la app guarda un token de sesión y no vuelve a
-  enviar el `codigo_acceso` en peticiones posteriores.
+  enviar el código en peticiones posteriores.
+
+**Decisión tomada — usar `idoperacion` directamente, sin columna nueva.**
+Se evaluó agregar una columna separada y privada (`codigo_acceso`,
+aleatoria, no visible en ningún otro lado) para el login, que es la
+opción más segura. Se decidió en cambio reutilizar `idoperacion`
+(`KUS-ABCD-1506`) para no pedirle a Julio el trabajo adicional de esa
+columna. **Riesgo aceptado a sabiendas**: `idoperacion` aparece en
+recibos, WhatsApp del estado de cuenta y dashboards que ven varios
+asesores — no es un secreto. Cualquiera que haya visto uno de esos
+documentos podría, en teoría, ingresar ese código en KusawaPay y ver los
+datos de esa cuenta. Se mitiga parcialmente con rate limiting agresivo
+(ver sección 3) y con `codigo_verificado_at` para poder auditar
+accesos. Si en el futuro esto preocupa, la migración a un
+`codigo_acceso` separado queda documentada más abajo como referencia,
+pero no es lo que se va a implementar ahora.
 
 ## Flujo
 
 ```
-App → codigo_acceso → WordPress Proxy → login_codigo.php → angel.jportales.com
-    → busca la venta → devuelve datos del contrato
+App → idoperacion (KUS-ABCD-1506) → WordPress Proxy → login_codigo.php → angel.jportales.com
+    → busca la venta por idoperacion → devuelve datos del contrato
+    → marca sales.codigo_verificado_at (solo la primera vez)
     → WordPress emite/entrega token de sesión
     → App guarda el token (SecureStore) → siguientes peticiones usan el token
 ```
@@ -51,43 +68,40 @@ key. `login_codigo.php` debe seguir exactamente el mismo patrón.
 
 ## Pendientes de backend (fuera del alcance frontend)
 
-Es el único punto que falta para dejar de depender del modo demo. Se
-puede encargar a Julio o implementarlo directamente si ya tienes acceso
-al sistema — el contrato exacto que espera el frontend (`api/auth.ts`) es
-este:
+Es lo único que falta para dejar de depender del modo demo. El trabajo
+de Julio sobre `idoperacion` (formato `KUS-ABCD-ID`) ya está hecho y no
+se toca. Falta solo esto — dos piezas chicas y bien separadas:
 
-### 1. Columna `codigo_acceso` en `sales`
+### 0. Lo más importante, dicho una sola vez y bien directo
 
-```sql
-ALTER TABLE sales ADD COLUMN codigo_acceso VARCHAR(20) NULL UNIQUE AFTER idoperacion;
-```
+**Este código, además de servir para el login, sirve para automatizar
+una confirmación que hoy se hace a mano.** Hoy, cuando se crea un
+crédito, alguien tiene que confirmar por su cuenta que el proceso salió
+bien (esto es aparte del chequeo de MDM/NuovoPay, que ya está
+automatizado — no se toca). Con esto, **la primera vez que el cliente
+usa su código para entrar a KusawaPay, el sistema anota automáticamente
+la fecha y hora en `sales.codigo_verificado_at`** — sin que nadie tenga
+que revisarlo ni confirmarlo a mano. Es una fila nueva en la base de
+datos y una condición (`IS NULL`) en `login_codigo.php`, nada más. Esta
+pieza (punto 2 más abajo) es la que **no** está en el informe que
+entregaste — todo lo demás (punto 1) ya lo tenés resuelto con el trabajo
+de `idoperacion`.
 
-**Importante**: no reutilizar `idoperacion` como código de login.
-`idoperacion` hoy es secuencial (`P_2`, `P_3`...) — cualquiera podría
-probar códigos cercanos y entrar a créditos ajenos. `codigo_acceso` tiene
-que ser un valor aleatorio y opaco (ej. `KUS8A2F91`), generado con algo
-como `bin2hex(random_bytes(5))` y verificado único contra la tabla antes
-de guardarlo. `idoperacion` sigue sirviendo igual de bien como
-identificador interno visible en recibos, etc.
+### 1. Identificador de login — ya resuelto, no requiere trabajo nuevo
 
-Cada fila de `sales` ya es un crédito individual (un cliente/DNI puede
-tener varias filas), así que un `codigo_acceso` por fila ya cubre el caso
-de un cliente con múltiples créditos sin nada adicional.
-
-Migración para las filas existentes (backfill), una sola vez:
-```sql
-UPDATE sales SET codigo_acceso = CONCAT('KUS', UPPER(SUBSTRING(MD5(RAND()), 1, 8)))
-WHERE codigo_acceso IS NULL;
-```
-(ejecutar y luego verificar que no haya colisiones antes de poner el
-`UNIQUE`; con pocas filas es prácticamente imposible pero conviene
-chequear).
+Se usa `sales.idoperacion` tal cual quedó (`KUS-ABCD-1506`). No hace
+falta ninguna columna nueva para esto — es una decisión tomada para no
+generar trabajo adicional, con el riesgo de seguridad ya evaluado y
+aceptado (ver "Modelo de autenticación" arriba). Por eso mismo, el rate
+limiting del punto 3 no es opcional acá: al no ser un código
+generado al azar exclusivamente para login, hay que compensar con
+límites de intentos más estrictos.
 
 ### 2. Columna `codigo_verificado_at` en `sales` (confirmación de acceso — no de MDM)
 
 **Importante — qué significa y qué NO significa esta columna.** El primer
-login exitoso con un `codigo_acceso` solo confirma que el cliente recibió
-su código y pudo entrar a KusawaPay. **No** confirma que el equipo quedó
+login exitoso con el código (`idoperacion`) solo confirma que el cliente
+recibió su código y pudo entrar a KusawaPay. **No** confirma que el equipo quedó
 correctamente bloqueado por NuovoPay/Trustonic — esa es una verificación
 distinta, que ya está automatizada por separado (vía IMEI/QR) y no tiene
 relación con que el cliente abra la app meses después. Son dos señales
@@ -124,12 +138,16 @@ esto. Si más adelante se necesita una notificación instantánea (ej.
 avisar al asesor apenas se confirma), se agrega ahí, pero no es parte de
 este alcance.
 
-### 3. `login_codigo.php` (en `angel.jportales.com`, junto a `historial_pagos.php`)
+### 3. `login_codigo.php` (en `angel.jportales.com`, junto a `historial_pagos.php`) — esto es lo que hace Julio
 
 Recibe `codigo` por POST (mismo esquema de autenticación por `X-API-Key`
 que ya usa `historial_pagos.php` — ver `inc/historial_api_keys.php`),
-busca en `sales` por `codigo_acceso`, actualiza `codigo_verificado_at`
-(paso 2) y responde:
+busca en `sales` por `idoperacion` (no por una columna nueva — ver
+decisión en "Modelo de autenticación"), actualiza `codigo_verificado_at`
+(paso 2) y responde. **Aplicar rate limiting estricto** (reutilizar
+`api_rate_limit()` de `historial_pagos.php`, con un límite bajo, ej. 5-10
+intentos por minuto) — es obligatorio acá, no opcional, por el riesgo ya
+aceptado de usar `idoperacion` como credencial.
 
 Éxito:
 ```json
@@ -174,11 +192,13 @@ Notas sobre los campos (basadas en el esquema real de `sales`):
 Ya **no hace falta** un `venta_idx` — se eliminó esa dependencia en el
 frontend (`api/contratos.ts` ahora busca por `sale_id`).
 
-### 4. Endpoint WordPress `kp_login_codigo`
+### 4. Endpoint WordPress `kp_login_codigo` — esto lo hacés vos, no Julio
 
 Mismo patrón que la acción que reenvía a `historial_pagos.php`: recibe la
 petición en `admin-ajax.php` (sin key), agrega el `X-API-Key` del lado
 del servidor y reenvía a `login_codigo.php`. La app nunca ve esa key.
+Julio solo entrega `login_codigo.php` (punto 3); esta pieza vive en
+WordPress, que administrás vos directamente.
 
 ```php
 add_action('wp_ajax_kp_login_codigo', 'kp_login_codigo_handler');
