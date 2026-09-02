@@ -11,4 +11,8 @@ export const WP_ACTIONS = {
   HISTORIAL: "kp_historial",
   CREAR_PAGO_QR: "kp_crear_pago_qr",
   ESTADO_PAGO: "kp_estado_pago",
+  // PagoDirecto (pago real) — proxies AJAX definidos en functions.php,
+  // reenvían a angel.jportales.com con X-API-Key. Ver docs/API.md.
+  PAGODIRECTO_CREAR_PAGO: "kp_pagodirecto_crear_pago",
+  PAGODIRECTO_CONSULTAR_PAGO: "kp_pagodirecto_consultar_pago",
 } as const;

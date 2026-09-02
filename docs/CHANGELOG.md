@@ -220,3 +220,115 @@ sobre todo `src/`.
 - Quedan en `.js` (a propósito, no son pantallas ni componentes):
   `demo/demoData.js`, `utils/acceso.js`, `utils/fecha.js`,
   `theme/index.js` — lógica/datos puros, sin JSX ni props que tipar.
+
+## Sprint 4 — Pago real con PagoDirecto
+
+### Agregado
+- `api/pagos.ts` reescrito contra el contrato real de
+  `pagodirecto_crear_pago.php`/`pagodirecto_consultar_pago.php`:
+  `crearPagoQR(saleId, {companyId, tipoPago})`,
+  `consultarEstadoPago(paymentId, demo?)`. Nuevo shape de `Pago`:
+  `{ paymentId, paymentUrl, referenceCode, monto }`.
+- `hooks/usePago.ts` reescrito para el nuevo contrato:
+  `usePago({demo, saleId, companyId, tipoPago})`.
+- `config/api.ts`: `WP_ACTIONS.PAGODIRECTO_CREAR_PAGO` /
+  `PAGODIRECTO_CONSULTAR_PAGO`.
+- `api/contratos.ts` / `types/index.ts`: `Dashboard.companyId` (de
+  `venta.company_id`, default 1) — lo necesita PagoDirecto para saber a
+  qué empresa/tenant pertenece la venta.
+- `demo/demoData.js`: los 4 escenarios incluyen `companyId: 1`;
+  `crearPagoDemo()` devuelve el nuevo shape de `Pago`.
+
+### Fix — autenticación real de las acciones de PagoDirecto
+Al conectar el botón "Pagar" real por primera vez, la API devolvía
+"API Key incorrecta" a pesar de que la key coincidía en varios tests de
+diagnóstico. La causa real, encontrada solo al leer el código fuente de
+`inc/pagodirecto.php`: `pagodirecto_crear_pago.php` /
+`pagodirecto_consultar_pago.php` están protegidos por
+`pd_auth_external_api()`, que valida contra `historial_api_keys.php` —
+el mismo registro que ya usan `kp_historial`/`kp_login_codigo`. Se
+había asumido (mal) que hacía falta una key nueva y distinta, propia de
+PagoDirecto (el UUID de `pd_cfg('api_key')`) — ese UUID es la credencial
+de PagoDirecto con su banco, la usa el backend internamente, WordPress
+nunca la envía. Fix: la acción de WordPress para estos dos endpoints usa
+`KUSAWA_API_KEY` (la misma key `kusawa_live_...` de siempre). Lección: en
+integraciones de terceros, verificar el modelo de autenticación contra el
+código fuente real antes de asumirlo por la documentación o el ejemplo.
+
+### Fix — QR recortado dentro del WebView
+El QR se veía recortado dentro del WebView. Causa: se estaba cargando
+`iframe.payins.pagodirecto.pe/payins/{token}` (variante pensada para
+`<iframe>` embebido en web, sujeta a X-Frame-Options/CSP). PagoDirecto
+expone una segunda variante con el mismo token,
+`api.payins.pagodirecto.pe/payins/{token}` ("HTML directo"), pensada
+para apps móviles con WebView a pantalla completa. Fix: usar esa
+variante, cargada como navegación completa del WebView (no embebida
+dentro de otro layout HTML). Pendiente del lado backend: agregar
+`html_url` (mismo token, subdominio `api.payins...`) a la respuesta de
+`pagodirecto_crear_pago.php` para no reconstruir la URL a mano en el
+frontend.
+
+## Pago informativo para v1 de Play Store
+
+Decisión: la primera versión publicada en Play Store mantiene el pago
+**solo informativo** (como la primera versión de la app), aunque el
+motor real de PagoDirecto ya esté implementado y probado. Se prioriza
+publicar cuanto antes (la cuenta de desarrollador llevaba casi un año sin
+ninguna app enviada a revisión, en riesgo de cierre por inactividad) por
+sobre terminar de integrar el pago real.
+
+- `RealizarPagoScreen.tsx` reescrita: sin `WebView` ni `usePago`, solo
+  muestra el resumen de la cuota, los datos de Yape
+  (`config/constants.ts` → `PAGO_INFO`) y un aviso para confirmar el
+  pago por WhatsApp con el asesor.
+- `config/constants.ts`: nuevo `PAGO_INFO` (`yapeNumero`, `titular`).
+- `navigation/AppNavigator.tsx`: `RootStackParamList.RealizarPago` gana
+  `companyId: number` (para cuando se reactive el pago real).
+- `api/pagos.ts` y `hooks/usePago.ts` quedan implementados y sin usar por
+  ninguna pantalla — listos para reactivar cuando se decida (ver
+  `docs/ROADMAP.md`, "Sprints futuros").
+
+## Preparación para Google Play Store
+
+- `assets/icon.png` / `assets/adaptive-icon.png`: eran el wordmark
+  completo (`kusawa-logo.png`, 1083×366, no cuadrado) usado directo como
+  ícono — `expo doctor` lo rechazaba. Se recortó solo la marca (el
+  ícono, sin el texto "KusawaPay") y se compuso en canvases cuadrados de
+  1024×1024 (`icon.png` con fondo blanco opaco, `adaptive-icon.png` con
+  fondo transparente).
+- `app.json`: se quitó `ios.infoPlist.NSCameraUsageDescription` (no se
+  usa, el pago es informativo); se agregó
+  `autolinking.android.exclude: ["react-native-webview"]` — el paquete
+  quedaba instalado (satisface el peer dependency de Expo) pero se
+  excluye de la compilación nativa Android, evitando un bug de
+  compilación Kotlin (`RNCWebViewManagerImpl.kt`, mismatch de
+  null-safety) que aparece con el compilador Kotlin más nuevo que trae
+  Expo SDK 54.
+- `package.json`: `expo-secure-store` 14.0.1→15.0.8, `react-native-webview`
+  13.12.5→13.15.0, `expo` 54.0.35→54.0.36 (versiones que `expo doctor`
+  reportaba como esperadas para este SDK).
+- `eas.json` (nuevo): perfiles `development`/`preview` (APK,
+  distribución interna)/`production` (app-bundle, autoIncrement).
+- Nombre de paquete `com.kusawa.app` registrado ante el nuevo sistema de
+  verificación de desarrolladores de Android de Google (firma de un APK
+  con `adi-registration.properties` conteniendo el snippet que asigna
+  Play Console, vía un config plugin temporal
+  `plugins/withAdiRegistration.js` que inyectaba el archivo en
+  `android/app/src/main/assets/` durante el build — se puede borrar una
+  vez confirmado el registro).
+- Página `kusawa.com.pe/descarga/` (shortcode de WordPress
+  `[descargar_app]`) para repartir el `.apk` por fuera de Play Store
+  mientras se completa el proceso de publicación — con QR directo al
+  archivo para instalación en un solo paso.
+
+## Incidente — pérdida de la carpeta local del proyecto
+
+La carpeta local del proyecto se borró del todo por fuera de git (sin
+backup completo). Se recuperó desde el remoto de GitHub
+(`sprint-1-arquitectura`, que tenía todo hasta el final del Sprint 3) y
+se reconstruyó encima todo lo del Sprint 4 y la preparación de Play
+Store descritas arriba, usando lo que quedaba documentado en esta
+conversación. **Lección:** faltaba `git push` regular durante el Sprint 4
+y la preparación de Play Store — todo ese trabajo vivía solo en la
+carpeta local. A partir de ahora, commitear y pushear con cada cambio
+significativo, no solo al final de un sprint.

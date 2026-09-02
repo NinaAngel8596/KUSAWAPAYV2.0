@@ -77,6 +77,7 @@ const DASHBOARDS = {
       vencimiento: "2026-07-30", vencimientoTexto: "Jueves, 30 de julio del 2026",
       reciboNo: "DEMO-LIQ-7", cuotasFaltantes: 4,
     },
+    companyId: 1,
   },
   vencido: {
     tiene_prestamo_activo: true,
@@ -95,6 +96,7 @@ const DASHBOARDS = {
       vencimiento: "2026-07-10", vencimientoTexto: "Viernes, 10 de julio del 2026",
       reciboNo: "DEMO-LIQ-4", cuotasFaltantes: 7,
     },
+    companyId: 1,
   },
   completado: {
     tiene_prestamo_activo: false,
@@ -106,6 +108,7 @@ const DASHBOARDS = {
     equipo: { marca: "Motorola", modelo: "Moto G54" },
     cronograma: [],
     liquidacion: null,
+    companyId: 1,
   },
   multi_credito: {
     tiene_prestamo_activo: true,
@@ -124,6 +127,7 @@ const DASHBOARDS = {
       vencimiento: "2026-07-23", vencimientoTexto: "Jueves, 23 de julio del 2026",
       reciboNo: "DEMO-LIQ-2", cuotasFaltantes: 9,
     },
+    companyId: 1,
   },
 };
 
@@ -170,5 +174,8 @@ export const demoHistorial = HISTORIALES.al_dia;
 
 // ── Simulación de pago (usada por api/pagos.ts) ──────────────────────────
 let _ts = null;
-export const crearPagoDemo  = () => { _ts = Date.now(); return { pago_id:"demo-pago", voucher_url:null, demo:true }; };
+export const crearPagoDemo  = () => {
+  _ts = Date.now();
+  return { paymentId: -1, paymentUrl: null, referenceCode: "DEMO-REF", monto: null, demo: true };
+};
 export const estadoPagoDemo = () => (!_ts || Date.now()-_ts < 5000) ? "pendiente" : "confirmado";

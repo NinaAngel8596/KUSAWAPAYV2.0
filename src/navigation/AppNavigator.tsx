@@ -16,7 +16,7 @@ export type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
   HomeCliente: { cliente: Cliente };
-  RealizarPago: { cliente: Cliente; proximoPago: ProximoPago; onPagoExitoso?: () => void };
+  RealizarPago: { cliente: Cliente; proximoPago: ProximoPago; companyId: number; onPagoExitoso?: () => void };
   DetallesCuenta: { cliente: Cliente; dashboard?: Dashboard };
 };
 

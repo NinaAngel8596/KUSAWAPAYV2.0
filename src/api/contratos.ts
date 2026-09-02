@@ -51,6 +51,7 @@ interface LiquidacionApi {
 
 interface VentaApi {
   sale_id: number;
+  company_id?: number;
   equipo?: { marca?: string; modelo?: string };
   resumen?: {
     saldo?: number;
@@ -156,6 +157,7 @@ export async function obtenerContrato(cliente: Cliente): Promise<ApiResult<Dashb
     equipo: venta.equipo || {},
     cronograma,
     liquidacion,
+    companyId: Number(venta.company_id ?? 1),
   };
 
   return { ok: true, data: dashboard };

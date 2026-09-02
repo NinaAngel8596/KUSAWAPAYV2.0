@@ -60,16 +60,77 @@ Notas del mapeo, escritas contra la forma real de `historial_pagos.php`
   frontend no usa; solo se toman `monto_label`, `vencimiento`, `recibo_no` y
   `cuotas_faltantes`.
 
-## `api/pagos.ts`
+## `api/pagos.ts` — PagoDirecto (pago real, implementado pero no wireado a la UI)
+
+**Implementado y probado en producción end-to-end**, pero deliberadamente
+desconectado de la UI en la v1 de Play Store — `RealizarPagoScreen` usa
+en su lugar datos estáticos de `config/constants.ts` → `PAGO_INFO`. Ver
+`docs/ROADMAP.md`, "Sprint 4".
 
 | Función | Descripción |
 |---|---|
-| `crearPagoQR(cuotaId, { demo, creditoId, monto })` | Genera el QR de pago de una cuota. Detecta modo demo. |
-| `consultarEstadoPago(pagoId, demo?)` | Consulta el estado actual de un pago (`pendiente`, `confirmado`, `expirado`, `cancelado`). |
+| `crearPagoQR(saleId, { demo, companyId, tipoPago })` | Crea el voucher/QR de pago. `tipoPago` es `"cuota"` (backend calcula sola cuál y el monto) o `"liquidacion"` (pago total pendiente). El monto **nunca** lo decide el frontend. |
+| `consultarEstadoPago(paymentId, demo?)` | Consulta el estado de un pago ya creado (polling, ~5s). Solo lee la BD local — no vuelve a llamar a PagoDirecto. |
 
-Acciones WordPress: `kp_crear_pago_qr` (POST) y `kp_estado_pago` (GET) — ya
-existían en `api/wordpress.js` (retirado en Sprint 2), sin cambios de
-contrato con el backend.
+Acciones WordPress: `kp_pagodirecto_crear_pago` (POST) y
+`kp_pagodirecto_consultar_pago` (GET) — proxies a
+`pagodirecto_crear_pago.php` / `pagodirecto_consultar_pago.php` en
+`angel.jportales.com`.
+
+**Autenticación (importante, causó un bug real en producción):** ambos
+endpoints están protegidos por `pd_auth_external_api()`, que valida el
+header `X-API-Key` contra `historial_api_keys.php` — el **mismo**
+registro de clientes autorizados que ya usan `kp_historial` y
+`kp_login_codigo`. WordPress debe enviar `KUSAWA_API_KEY`
+(`kusawa_live_...`) para estas acciones también, **no** una key nueva de
+PagoDirecto. El valor `pd_cfg('api_key')` (un UUID) es la credencial
+propia de PagoDirecto con su banco — la usa `pd_call_payins_create()`
+internamente, WordPress nunca la envía.
+
+**Contrato de `crearPagoQR` → `pagodirecto_crear_pago.php`:**
+```json
+{
+  "ok": true,
+  "sale_id": 1964,
+  "idoperacion": "KUS-NOWR-1964",
+  "tipo_pago": "cuota",
+  "cuota_no": 3,
+  "monto": 1.57,
+  "moneda": "PEN",
+  "payment_reference_code": "...",
+  "payment_id": 12345,
+  "payment_token": "guid-...",
+  "payment_url": "https://iframe.payins.pagodirecto.pe/payins/{token}",
+  "iframe_url": "... (mismo valor que payment_url)",
+  "estado": "pendiente_pago"
+}
+```
+
+**Cómo mostrar el QR en el APK (hallazgo importante):** PagoDirecto
+ofrece dos URLs con el mismo `{token}`: `iframe.payins.pagodirecto.pe/...`
+(pensada para `<iframe>` embebido en web — sujeta a
+X-Frame-Options/CSP, por eso se recortaba/bloqueaba dentro de un WebView
+que la cargaba embebida) y `api.payins.pagodirecto.pe/...` ("HTML
+directo", pensada explícitamente para apps móviles con WebView a
+pantalla completa). **Para el APK hay que usar la segunda** cargada como
+navegación completa del WebView (no como iframe dentro de otro layout
+HTML) — un WebView que navega directo a una URL no está sujeto a esas
+restricciones de framing. Pendiente: el backend hoy solo devuelve
+`payment_url`/`iframe_url` (variante `iframe.payins...`); falta agregar
+`html_url` con la variante `api.payins...` (mismo token, cambia el
+subdominio).
+
+`consultarEstadoPago` — la señal confiable de pago confirmado es
+`processed_payment_id !== null` en la respuesta de
+`pagodirecto_consultar_pago.php`, no `estado_pd` (ese es el estado crudo
+que reporta PagoDirecto, `estado_interno` es el que ya procesó el
+webhook).
+
+Todos los pagos van por canal QR (`pd_pick_channel()` siempre devuelve
+`qr`, se quitó CIP/Yape directo). El monto acreditado es el que
+PagoDirecto confirma en el webhook (permite pagos parciales legítimos);
+PagoDirecto/el banco ya extorna automáticamente cualquier pago con monto
+distinto al del voucher.
 
 ## Hooks
 
@@ -78,7 +139,7 @@ contrato con el backend.
 | `useContrato(cliente)` | `obtenerContrato` — expone `{ dashboard, loading, refreshing, error, refresh }`. |
 | `useHistorial(cliente)` | `obtenerHistorial` — expone `{ historial, loading, error }`. |
 | `useCronograma(cliente)` | `obtenerCronograma` — expone `{ cronograma, loading, error }`. |
-| `usePago(cuotaId, { demo, creditoId, monto })` | Crea el QR y hace polling del estado — expone `{ creando, voucherUrl, pagoId, estado, error }`. Reemplaza a `usePagoStatus.js`. |
+| `usePago({ demo, saleId, companyId, tipoPago })` | Crea el pago y hace polling del estado — expone `{ creando, voucherUrl, pagoId, monto, estado, error }`. No usado actualmente por ninguna pantalla (ver Sprint 4 en ROADMAP). |
 
 ## Componentes (`src/components/`)
 

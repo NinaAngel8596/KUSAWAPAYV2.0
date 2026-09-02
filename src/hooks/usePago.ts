@@ -1,50 +1,54 @@
 import { useEffect, useRef, useState } from "react";
 import { crearPagoQR, consultarEstadoPago } from "../api/pagos";
-import type { EstadoPago } from "../api/pagos";
+import type { EstadoPago, TipoPago } from "../api/pagos";
 import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/constants";
 
 interface UsePagoOpciones {
   demo?: boolean;
-  creditoId?: string;
-  monto?: string | number;
+  saleId?: number;
+  companyId?: number;
+  tipoPago?: TipoPago;
 }
 
 /**
- * Crea el QR de pago para una cuota y hace polling de su estado hasta que
- * se confirme, expire o se agote el tiempo de espera. Reemplaza a la lógica
- * que antes vivía repartida entre RealizarPagoScreen y usePagoStatus.js.
+ * Crea el pago (voucher/QR) para una venta y hace polling de su estado
+ * hasta que se confirme, expire o se agote el tiempo de espera.
+ * No usada actualmente por ninguna pantalla (v1 de Play Store usa pago
+ * informativo) pero queda lista para reactivar — ver docs/ROADMAP.md.
  */
-export function usePago(cuotaId: string | number | undefined, opciones: UsePagoOpciones = {}) {
-  const { demo = false, creditoId, monto } = opciones;
+export function usePago(opciones: UsePagoOpciones = {}) {
+  const { demo = false, saleId, companyId = 1, tipoPago = "cuota" } = opciones;
 
   const [creando, setCreando] = useState(true);
   const [voucherUrl, setVoucherUrl] = useState<string | null>(null);
-  const [pagoId, setPagoId] = useState<string | null>(null);
+  const [pagoId, setPagoId] = useState<number | null>(null);
+  const [monto, setMonto] = useState<string | null>(null);
   const [estado, setEstado] = useState<EstadoPago>("pendiente");
   const [error, setError] = useState<string | null>(null);
 
   const intervalo = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Crea el QR una vez que hay cuotaId.
+  // Crea el pago una vez que hay saleId.
   useEffect(() => {
     let vivo = true;
-    if (!cuotaId) return;
+    if (!saleId && !demo) return;
 
     (async () => {
       setCreando(true);
       setError(null);
       try {
-        const r = await crearPagoQR(cuotaId, { demo, creditoId, monto });
+        const r = await crearPagoQR(saleId ?? -1, { demo, companyId, tipoPago });
         if (!vivo) return;
         if (r.ok && r.data) {
-          setVoucherUrl(r.data.voucher_url);
-          setPagoId(r.data.pago_id);
+          setVoucherUrl(r.data.paymentUrl);
+          setPagoId(r.data.paymentId);
+          setMonto(r.data.monto);
         } else {
-          setError(r.message || "No se pudo generar el QR de pago");
+          setError(r.message || "No se pudo generar el pago");
         }
       } catch {
-        if (vivo) setError("No se pudo generar el QR de pago");
+        if (vivo) setError("No se pudo generar el pago");
       } finally {
         if (vivo) setCreando(false);
       }
@@ -54,11 +58,11 @@ export function usePago(cuotaId: string | number | undefined, opciones: UsePagoO
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cuotaId]);
+  }, [saleId, demo]);
 
-  // Poll del estado una vez que existe un pagoId.
+  // Poll del estado una vez que existe un pagoId (o en modo demo, -1).
   useEffect(() => {
-    if (!pagoId) return;
+    if (pagoId === null) return;
 
     const detener = () => {
       if (intervalo.current) clearInterval(intervalo.current);
@@ -88,5 +92,5 @@ export function usePago(cuotaId: string | number | undefined, opciones: UsePagoO
     return detener;
   }, [pagoId, demo]);
 
-  return { creando, voucherUrl, pagoId, estado, error };
+  return { creando, voucherUrl, pagoId, monto, estado, error };
 }

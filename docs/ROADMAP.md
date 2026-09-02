@@ -53,9 +53,67 @@ uno por separado. Un selector adentro de la app iría en contra de esa
 decisión de arquitectura (ver `docs/SECURITY.md`, "Modelo de
 autenticación"), así que no se construye.
 
+## Sprint 4 — Pago real con PagoDirecto (implementado, no wireado a la UI)
+
+- [x] `api/pagos.ts` reescrito contra el contrato real de
+  `pagodirecto_crear_pago.php` / `pagodirecto_consultar_pago.php`
+  (`crearPagoQR(saleId, {companyId, tipoPago})`, `consultarEstadoPago`).
+  `processed_payment_id !== null` es la señal confiable de pago
+  confirmado, no `estado_pd`.
+- [x] `hooks/usePago.ts` reescrito para el nuevo shape de `Pago`
+  (`paymentId`, `paymentUrl`, `referenceCode`, `monto`).
+- [x] Autenticación de los endpoints de PagoDirecto resuelta: usan
+  `pd_auth_external_api()`, que valida contra el mismo registro de
+  `historial_api_keys.php` que ya usan `kp_historial`/`kp_login_codigo`
+  — **no** una key nueva de PagoDirecto. Ver `docs/API.md`.
+- [x] Fix del QR recortado en WebView: usar la variante
+  `api.payins.pagodirecto.pe/payins/{token}` (pensada para WebView a
+  pantalla completa), no `iframe.payins...` (pensada para `<iframe>`
+  embebido — sujeta a X-Frame-Options/CSP).
+- [ ] Falta que el backend agregue `html_url` (`api.payins...`) a la
+  respuesta de `pagodirecto_crear_pago.php` — hoy solo devuelve
+  `payment_url`/`iframe_url` (variante `iframe.payins...`).
+- [ ] Falta habilitar `kusawa.com.pe` (sin "app.") ante PagoDirecto para
+  el iframe embebido en la web — hoy solo `app.kusawa.com.pe` está
+  autorizado.
+
+**Decisión — primera versión de Play Store: pago solo informativo.**
+`RealizarPagoScreen` no usa `usePago` ni WebView; muestra únicamente los
+datos de Yape (`config/constants.ts` → `PAGO_INFO`) y pide confirmar el
+pago por WhatsApp con el asesor — igual que la primera versión de la
+app. El motor real de PagoDirecto queda implementado y listo para
+reactivar cuando se decida.
+
+## Publicación en Play Store (en curso)
+
+- [x] Ícono (`assets/icon.png`) y adaptive icon regenerados como
+  cuadrados 1024×1024 (antes eran el wordmark completo, no cuadrado —
+  `expo doctor` lo rechazaba).
+- [x] `eas.json` con perfiles `development`/`preview`/`production`.
+- [x] `app.json`: quitado el permiso de cámara (no se usa, el pago es
+  informativo), agregado `autolinking.android.exclude` para
+  `react-native-webview` (bug de compilación Kotlin en SDK 54 —
+  ver `docs/CHANGELOG.md`).
+- [x] Nombre de paquete `com.kusawa.app` registrado ante la verificación
+  de desarrolladores de Android (Play Console → Verificación de
+  desarrolladores de Android).
+- [x] Build de producción (`.aab`) generado y subido a Internal Testing.
+- [x] Página de descarga directa del `.apk` (`kusawa.com.pe/descarga/`,
+  shortcode `[descargar_app]`) para repartir por WhatsApp mientras se
+  completa el proceso de Play Store.
+- [ ] Política de privacidad — borrador redactado, falta confirmar
+  publicación final y completar datos de contacto.
+- [ ] Ficha de Play Store: descripciones, ícono 512×512, capturas de
+  pantalla, categoría.
+- [ ] Cuestionario de clasificación de contenido.
+- [ ] Formulario Data safety.
+- [ ] Prueba cerrada con 12 verificadores durante 14 días (obligatoria
+  antes de solicitar acceso a producción).
+- [ ] Solicitar acceso a producción.
+
 ## Sprints futuros (visión de producto)
 
-- Pagar cuotas.
+- Pagar cuotas (reactivar el motor de PagoDirecto ya implementado).
 - Notificaciones push.
 - Solicitar refinanciaciones.
 - Descargar contratos (PDF).

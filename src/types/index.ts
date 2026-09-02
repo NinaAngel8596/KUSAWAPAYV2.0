@@ -68,6 +68,8 @@ export interface Dashboard {
   equipo: { marca?: string; modelo?: string };
   cronograma: Cuota[];
   liquidacion: Liquidacion | null;
+  /** Identifica la empresa/tenant de la venta (default 1). Usado por PagoDirecto. */
+  companyId: number;
 }
 
 export interface HistorialItem {

@@ -60,7 +60,7 @@ export default function HomeClienteScreen({ route, navigation }: Props) {
           <EstadoCredito
             proximoPago={proximo_pago}
             tiempoRestanteDias={tiempo_restante_dias}
-            onPagar={() => navigation.navigate("RealizarPago", { cliente, proximoPago: proximo_pago, onPagoExitoso: refresh })}
+            onPagar={() => navigation.navigate("RealizarPago", { cliente, proximoPago: proximo_pago, companyId: dashboard.companyId, onPagoExitoso: refresh })}
           />
         )}
 
