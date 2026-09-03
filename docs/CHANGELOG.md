@@ -375,6 +375,32 @@ la sección de Contenido de la app — el APK pasaría a generar/mostrar un
 QR de pago real de un procesador externo (PagoDirecto) dentro de la
 propia app.
 
+## Fix — WebView otra vez incluido en la compilación nativa Android
+
+Al activar el pago real (ver arriba) se detectó que `app.json` seguía
+teniendo `autolinking.android.exclude: ["react-native-webview"]` —
+agregado cuando el pago era solo informativo y la app no usaba ningún
+`WebView`, para esquivar un bug de compilación Kotlin
+(`RNCWebViewManagerImpl.kt`, Kotlin 2.x rechaza por null-safety código
+que Kotlin 1.9 aceptaba). Con esa exclusión, `RealizarPagoScreen` habría
+compilado sin errores pero el `<WebView>` no habría funcionado en
+Android (módulo nativo no enlazado).
+
+Fix aplicado:
+- Se quitó la exclusión de `autolinking.android.exclude`.
+- Se agregó `expo-build-properties` (`~0.14.8`) con
+  `android.kotlinVersion: "1.9.24"` — fija el compilador Kotlin del
+  proyecto a una versión anterior a donde se endureció la regla de
+  null-safety que rompía `RNCWebViewManagerImpl.kt`, sin tocar el código
+  de la librería.
+- `react-native-webview` actualizado 13.15.0 → 13.16.1 (parches
+  posteriores, por si acaso).
+- **No verificado con un build real todavía** — la próxima vez que se
+  corra `eas build`, si vuelve a fallar con un error de Kotlin
+  mencionando `RNCWebViewManagerImpl.kt`, revisar si hace falta bajar
+  `kotlinVersion` más (ej. `1.9.22`) o pineario en
+  `android/gradle.properties` directamente.
+
 ## Incidente — pérdida de la carpeta local del proyecto
 
 La carpeta local del proyecto se borró del todo por fuera de git (sin

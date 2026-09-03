@@ -26,11 +26,16 @@
     "web": {
       "favicon": "./assets/icon.png"
     },
-    "autolinking": {
-      "android": {
-        "exclude": ["react-native-webview"]
-      }
-    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.24"
+          }
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "e0a027ae-d652-4101-b9f1-ec544d67a68c"
