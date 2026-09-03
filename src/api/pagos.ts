@@ -1,7 +1,16 @@
 // Módulo de pagos — integración real con PagoDirecto (ver docs/API.md).
 // El backend calcula el monto (cuota pendiente real o liquidación total);
-// el cliente/frontend nunca decide el monto. Ver contrato completo de
-// pagodirecto_crear_pago.php / pagodirecto_consultar_pago.php en docs/API.md.
+// el cliente/frontend nunca decide el monto.
+//
+// El APK llama a los proxies AJAX de WordPress (kp_pagodirecto_crear_pago /
+// kp_pagodirecto_consultar_pago) — los mismos que ya usa la web pública —
+// y NUNCA al backend real (angel.jportales.com) directamente. Decisión
+// explícita: esos endpoints exigen un X-API-Key compartido con
+// login_codigo.php/historial_pagos.php; incrustarlo en el APK lo dejaría
+// extraíble por decompilación (jadx) y expondría también esos otros
+// endpoints. Los proxies reenvían la respuesta del backend tal cual
+// (wp_remote_post/get + echo del body), así que el contrato de datos de
+// abajo es el mismo que expone angel.jportales.com. Ver docs/API.md.
 
 import { wpAction } from "./client";
 import { WP_ACTIONS } from "../config/api";
@@ -10,12 +19,18 @@ import type { ApiResult } from "../types";
 
 export interface Pago {
   paymentId: number;
-  paymentUrl: string | null; // null en modo demo
+  paymentToken: string | null; // null en modo demo
+  /** URL lista para cargar en un WebView de pantalla completa dedicada
+   * (variante api.payins.pagodirecto.pe — no sujeta a X-Frame-Options/CSP,
+   * a diferencia de iframe.payins.pagodirecto.pe pensada para <iframe> web).
+   * Construida a mano con paymentToken porque el backend aún no devuelve
+   * un campo html_url propio. null en modo demo. */
+  webViewUrl: string | null;
   referenceCode: string;
   monto: string | null; // null en modo demo
 }
 
-export type EstadoPago = "pendiente" | "confirmado" | "expirado" | "cancelado" | "timeout";
+export type EstadoPago = "pendiente" | "confirmado" | "expirado" | "cancelado" | "error" | "timeout";
 export type TipoPago = "cuota" | "liquidacion";
 
 interface CrearPagoResponse {
@@ -48,7 +63,7 @@ interface ConsultarPagoResponse {
     monto: number;
     deposit_channel: string;
     tipo_pago: TipoPago;
-    estado_pd: string;
+    estado_pd: number;
     estado_interno: "creado" | "pendiente" | "pagado" | "expirado" | "cancelado" | "error";
     processed_payment_id: number | null;
     processed_at: string | null;
@@ -60,6 +75,13 @@ export interface CrearPagoOpciones {
   demo?: boolean;
   companyId?: number;
   tipoPago?: TipoPago;
+}
+
+/** Construye la URL de PagoDirecto pensada para WebView a pantalla completa
+ * en apps móviles (ver docs/API.md, "Hallazgo importante para el APK"). */
+function construirWebViewUrl(paymentToken: string | undefined | null): string | null {
+  if (!paymentToken) return null;
+  return `https://api.payins.pagodirecto.pe/payins/${paymentToken}`;
 }
 
 /** Crea el voucher/QR de pago para una venta. En modo demo no toca la red. */
@@ -82,7 +104,8 @@ export async function crearPagoQR(saleId: number, opciones: CrearPagoOpciones = 
     ok: true,
     data: {
       paymentId: resp.payment_id,
-      paymentUrl: resp.payment_url ?? resp.iframe_url ?? null,
+      paymentToken: resp.payment_token ?? null,
+      webViewUrl: construirWebViewUrl(resp.payment_token),
       referenceCode: resp.payment_reference_code ?? "",
       monto: resp.monto != null ? Number(resp.monto).toFixed(2) : null,
     },
@@ -90,9 +113,15 @@ export async function crearPagoQR(saleId: number, opciones: CrearPagoOpciones = 
 }
 
 /**
- * Consulta el estado de un pago ya creado (polling, cada ~5s es razonable).
- * "processed_payment_id !== null" es la señal confiable de pago confirmado
- * (llega recién cuando PagoDirecto procesa el webhook), no estado_pd.
+ * Consulta el estado de un pago ya creado (polling, cada ~5s es razonable —
+ * mismo intervalo que usa la web).
+ *
+ * Señal de pago confirmado (verificada leyendo el código real de
+ * kpVerificarPagoQR en producción, no solo la documentación): el frontend
+ * en producción SOLO revisa estado_interno === "pagado". No usa
+ * processed_payment_id como condición aunque el campo exista en la
+ * respuesta — se sigue el mismo criterio aquí para no divergir del
+ * comportamiento ya probado en la web.
  */
 export async function consultarEstadoPago(paymentId: number, demo = false): Promise<ApiResult<{ estado: EstadoPago }>> {
   if (demo) return { ok: true, data: { estado: estadoPagoDemo() as EstadoPago } };
@@ -104,14 +133,16 @@ export async function consultarEstadoPago(paymentId: number, demo = false): Prom
   }
 
   const interno = resp.pago.estado_interno;
-  const confirmado = resp.pago.processed_payment_id !== null || interno === "pagado";
-  const estado: EstadoPago = confirmado
-    ? "confirmado"
-    : interno === "expirado"
-    ? "expirado"
-    : interno === "cancelado"
-    ? "cancelado"
-    : "pendiente";
+  const estado: EstadoPago =
+    interno === "pagado"
+      ? "confirmado"
+      : interno === "expirado"
+      ? "expirado"
+      : interno === "cancelado"
+      ? "cancelado"
+      : interno === "error"
+      ? "error"
+      : "pendiente"; // "creado" o "pendiente" del backend → seguir el polling
 
   return { ok: true, data: { estado } };
 }

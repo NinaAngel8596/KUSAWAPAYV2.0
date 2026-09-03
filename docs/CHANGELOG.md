@@ -321,6 +321,60 @@ sobre terminar de integrar el pago real.
   mientras se completa el proceso de publicación — con QR directo al
   archivo para instalación en un solo paso.
 
+## Activación del pago real de PagoDirecto en el APK
+
+`RealizarPagoScreen` se reconectó al motor real (`api/pagos.ts` +
+`hooks/usePago.ts`), que hasta ahora existía pero no se usaba (ver
+"Sprint 4 — Pago real con PagoDirecto" más abajo). Ahora la pantalla
+genera el voucher/QR real al entrar, lo muestra en un `WebView` a
+pantalla completa dedicada, hace polling del estado cada 5s, y mantiene
+el pago manual por Yape siempre disponible como respaldo debajo
+(colapsado, con un enlace "¿Prefieres pagar por Yape?") — mismo patrón
+que ya tiene la web (`kusawa.com.pe/services/`).
+
+Cambios de contrato aplicados a partir de la integración verificada en
+producción (código fuente real de `kpVerificarPagoQR`, no solo
+documentación):
+
+- **Señal de pago confirmado corregida**: `estado_interno === "pagado"`
+  es la única condición que usa el código real en producción.
+  `processed_payment_id` existe en la respuesta pero el frontend en
+  producción no lo usa como condición — se dejó de usar acá también
+  para no divergir del comportamiento ya probado.
+- **URL del WebView**: se construye a mano como
+  `https://api.payins.pagodirecto.pe/payins/{payment_token}` (variante
+  "HTML directo", pensada para WebView de apps móviles, sin las
+  restricciones de framing de `iframe.payins...`). El backend todavía no
+  devuelve un campo `html_url` propio — ofrecido, no confirmado.
+- `Pago.paymentUrl` se renombró a `Pago.webViewUrl` (y se agregó
+  `paymentToken`) para dejar explícito que es la URL de WebView, no la
+  de iframe que devuelve el backend.
+
+### Decisión de arquitectura — el APK NUNCA llama directo al backend con la API Key
+
+Las notas de integración recibidas sugerían que el APK llamara directo a
+`angel.jportales.com/api/pagodirecto_*.php` con el header `X-API-Key`
+incrustado en la app. Se descartó esa ruta: esa key es la **misma** que
+protege `historial_pagos.php`/`login_codigo.php`, y un APK se puede
+decompilar (`jadx`) en minutos — filtrarla por el flujo de pago
+comprometería también login e historial. El APK sigue llamando a los
+mismos proxies AJAX de WordPress que ya usa la web
+(`kp_pagodirecto_crear_pago`/`kp_pagodirecto_consultar_pago`), que
+reenvían la respuesta del backend tal cual sin exponer la key —
+consistente con el principio de seguridad original del proyecto ("la
+app jamás conoce la API Key", ver `docs/SECURITY.md`).
+
+### Pendiente — impacto en la publicación de Play Store
+
+Este cambio de código **todavía no está en ningún build subido a Play
+Console** (la Prueba cerrada v1.0.0 se generó antes de este cambio). Si
+se decide incluirlo en un build futuro, hay que actualizar antes la
+declaración "Funciones financieras" en Play Console: ya no aplica la
+respuesta "no se procesa nada en la app, es informativo" que se dio en
+la sección de Contenido de la app — el APK pasaría a generar/mostrar un
+QR de pago real de un procesador externo (PagoDirecto) dentro de la
+propia app.
+
 ## Incidente — pérdida de la carpeta local del proyecto
 
 La carpeta local del proyecto se borró del todo por fuera de git (sin

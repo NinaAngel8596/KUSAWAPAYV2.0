@@ -11,16 +11,15 @@ interface UsePagoOpciones {
 }
 
 /**
- * Crea el pago (voucher/QR) para una venta y hace polling de su estado
- * hasta que se confirme, expire o se agote el tiempo de espera.
- * No usada actualmente por ninguna pantalla (v1 de Play Store usa pago
- * informativo) pero queda lista para reactivar — ver docs/ROADMAP.md.
+ * Crea el pago (voucher/QR real de PagoDirecto) para una venta y hace
+ * polling de su estado hasta que se confirme, expire o se agote el tiempo
+ * de espera. Usada por RealizarPagoScreen — ver docs/ROADMAP.md, Sprint 4.
  */
 export function usePago(opciones: UsePagoOpciones = {}) {
   const { demo = false, saleId, companyId = 1, tipoPago = "cuota" } = opciones;
 
   const [creando, setCreando] = useState(true);
-  const [voucherUrl, setVoucherUrl] = useState<string | null>(null);
+  const [webViewUrl, setWebViewUrl] = useState<string | null>(null);
   const [pagoId, setPagoId] = useState<number | null>(null);
   const [monto, setMonto] = useState<string | null>(null);
   const [estado, setEstado] = useState<EstadoPago>("pendiente");
@@ -41,7 +40,7 @@ export function usePago(opciones: UsePagoOpciones = {}) {
         const r = await crearPagoQR(saleId ?? -1, { demo, companyId, tipoPago });
         if (!vivo) return;
         if (r.ok && r.data) {
-          setVoucherUrl(r.data.paymentUrl);
+          setWebViewUrl(r.data.webViewUrl);
           setPagoId(r.data.paymentId);
           setMonto(r.data.monto);
         } else {
@@ -92,5 +91,5 @@ export function usePago(opciones: UsePagoOpciones = {}) {
     return detener;
   }, [pagoId, demo]);
 
-  return { creando, voucherUrl, pagoId, monto, estado, error };
+  return { creando, webViewUrl, pagoId, monto, estado, error };
 }

@@ -60,11 +60,13 @@ Notas del mapeo, escritas contra la forma real de `historial_pagos.php`
   frontend no usa; solo se toman `monto_label`, `vencimiento`, `recibo_no` y
   `cuotas_faltantes`.
 
-## `api/pagos.ts` — PagoDirecto (pago real, implementado pero no wireado a la UI)
+## `api/pagos.ts` — PagoDirecto (pago real, activo en la UI)
 
-**Implementado y probado en producción end-to-end**, pero deliberadamente
-desconectado de la UI en la v1 de Play Store — `RealizarPagoScreen` usa
-en su lugar datos estáticos de `config/constants.ts` → `PAGO_INFO`. Ver
+**Implementado, probado en producción end-to-end, y wireado a
+`RealizarPagoScreen`** desde la activación descrita en
+`docs/CHANGELOG.md` ("Activación del pago real de PagoDirecto en el
+APK"). El pago manual por Yape (`config/constants.ts` → `PAGO_INFO`)
+sigue disponible como respaldo, colapsado debajo del WebView. Ver
 `docs/ROADMAP.md`, "Sprint 4".
 
 | Función | Descripción |
@@ -72,59 +74,85 @@ en su lugar datos estáticos de `config/constants.ts` → `PAGO_INFO`. Ver
 | `crearPagoQR(saleId, { demo, companyId, tipoPago })` | Crea el voucher/QR de pago. `tipoPago` es `"cuota"` (backend calcula sola cuál y el monto) o `"liquidacion"` (pago total pendiente). El monto **nunca** lo decide el frontend. |
 | `consultarEstadoPago(paymentId, demo?)` | Consulta el estado de un pago ya creado (polling, ~5s). Solo lee la BD local — no vuelve a llamar a PagoDirecto. |
 
-Acciones WordPress: `kp_pagodirecto_crear_pago` (POST) y
-`kp_pagodirecto_consultar_pago` (GET) — proxies a
+**Ruta obligatoria — nunca directo al backend:** el APK llama a los
+proxies AJAX de WordPress `kp_pagodirecto_crear_pago` (POST) y
+`kp_pagodirecto_consultar_pago` (GET) — los **mismos** que usa la web
+pública (`kusawa.com.pe/services/`) — que reenvían la petición a
 `pagodirecto_crear_pago.php` / `pagodirecto_consultar_pago.php` en
-`angel.jportales.com`.
+`angel.jportales.com` sin exponer la key. **El APK nunca debe llamar
+directo a `angel.jportales.com`**, aunque el backend lo permita con
+`X-API-Key`: esa key es la misma que usan `kp_historial`/
+`kp_login_codigo`, y un APK se puede decompilar — incrustarla ahí
+filtraría también login e historial. Ver la decisión completa en
+`docs/CHANGELOG.md`.
 
-**Autenticación (importante, causó un bug real en producción):** ambos
-endpoints están protegidos por `pd_auth_external_api()`, que valida el
-header `X-API-Key` contra `historial_api_keys.php` — el **mismo**
-registro de clientes autorizados que ya usan `kp_historial` y
-`kp_login_codigo`. WordPress debe enviar `KUSAWA_API_KEY`
-(`kusawa_live_...`) para estas acciones también, **no** una key nueva de
+**Autenticación (solo relevante del lado de WordPress):** el proxy debe
+enviar el header `X-API-Key` con `KUSAWA_API_KEY` (`kusawa_live_...`),
+la misma key que usan los demás proxies — **no** una key nueva de
 PagoDirecto. El valor `pd_cfg('api_key')` (un UUID) es la credencial
-propia de PagoDirecto con su banco — la usa `pd_call_payins_create()`
-internamente, WordPress nunca la envía.
+propia de PagoDirecto con su banco, usada solo internamente por
+`pd_call_payins_create()` — WordPress nunca la envía ni la conoce el
+APK.
 
-**Contrato de `crearPagoQR` → `pagodirecto_crear_pago.php`:**
+**Contrato de `crearPagoQR` (VERIFICADO 03/09/2026 con una llamada real
+en producción — la respuesta del proxy WP es la misma, tal cual):**
 ```json
 {
   "ok": true,
+  "message": "Voucher PagoDirecto creado correctamente.",
   "sale_id": 1964,
   "idoperacion": "KUS-NOWR-1964",
+  "company_id": 1,
   "tipo_pago": "cuota",
-  "cuota_no": 3,
+  "cuota_no": 4,
   "monto": 1.57,
   "moneda": "PEN",
-  "payment_reference_code": "...",
-  "payment_id": 12345,
-  "payment_token": "guid-...",
+  "payment_reference_code": "ANGEL-1-1964-CUOTA-4-...",
+  "payment_id": 23490393,
+  "payment_token": "237f03ed-4fa7-f111-93b2-cafa2fd34e5f",
   "payment_url": "https://iframe.payins.pagodirecto.pe/payins/{token}",
-  "iframe_url": "... (mismo valor que payment_url)",
-  "estado": "pendiente_pago"
+  "iframe_url": "https://iframe.payins.pagodirecto.pe/payins/{token}",
+  "estado": "pendiente_pago",
+  "detalle_monto": { "ok": true, "amount": 1.57, "installment_no": 4, "due_date": "2026-09-09" }
+}
+```
+`html_url` (variante `api.payins.pagodirecto.pe/...`) **confirmado
+ausente** — sigue pendiente que el backend lo agregue. Mientras tanto
+`api/pagos.ts` construye esa URL a mano con `payment_token`.
+
+**Cómo se muestra el QR en el APK:** PagoDirecto ofrece dos URLs con el
+mismo `{token}`: `iframe.payins.pagodirecto.pe/...` (pensada para
+`<iframe>` embebido en web — sujeta a X-Frame-Options/CSP) y
+`api.payins.pagodirecto.pe/...` ("HTML directo", pensada explícitamente
+para apps móviles con WebView a pantalla completa, no sujeta a
+restricciones de framing). El APK usa la segunda
+(`Pago.webViewUrl`), cargada como navegación completa del `WebView` en
+`RealizarPagoScreen` — no embebida como iframe dentro de otro layout.
+
+**Contrato de `consultarEstadoPago` (VERIFICADO 03/09/2026):**
+```json
+{
+  "ok": true,
+  "found": true,
+  "pago": {
+    "id": 81, "company_id": 1, "sale_id": 1964, "idoperacion": "KUS-NOWR-1964",
+    "payment_id": 23490393, "payment_reference_code": "...",
+    "payment_url": "https://iframe.payins.pagodirecto.pe/payins/{token}",
+    "monto": 1.57, "deposit_channel": "qr", "tipo_pago": "cuota",
+    "estado_pd": 1, "estado_interno": "creado",
+    "processed_payment_id": null, "processed_at": null, "last_error": null
+  }
 }
 ```
 
-**Cómo mostrar el QR en el APK (hallazgo importante):** PagoDirecto
-ofrece dos URLs con el mismo `{token}`: `iframe.payins.pagodirecto.pe/...`
-(pensada para `<iframe>` embebido en web — sujeta a
-X-Frame-Options/CSP, por eso se recortaba/bloqueaba dentro de un WebView
-que la cargaba embebida) y `api.payins.pagodirecto.pe/...` ("HTML
-directo", pensada explícitamente para apps móviles con WebView a
-pantalla completa). **Para el APK hay que usar la segunda** cargada como
-navegación completa del WebView (no como iframe dentro de otro layout
-HTML) — un WebView que navega directo a una URL no está sujeto a esas
-restricciones de framing. Pendiente: el backend hoy solo devuelve
-`payment_url`/`iframe_url` (variante `iframe.payins...`); falta agregar
-`html_url` con la variante `api.payins...` (mismo token, cambia el
-subdominio).
-
-`consultarEstadoPago` — la señal confiable de pago confirmado es
-`processed_payment_id !== null` en la respuesta de
-`pagodirecto_consultar_pago.php`, no `estado_pd` (ese es el estado crudo
-que reporta PagoDirecto, `estado_interno` es el que ya procesó el
-webhook).
+**Señal de pago confirmado (corregida — verificada leyendo el código
+real de `kpVerificarPagoQR` en producción, no solo documentación):** el
+frontend en producción solo revisa `pago.estado_interno === "pagado"`.
+**No** usa `processed_payment_id !== null` como condición aunque el
+campo exista en la respuesta — `api/pagos.ts` sigue el mismo criterio
+para no divergir del comportamiento ya probado en la web. Estados
+`"expirado"`/`"cancelado"`/`"error"` terminan el flujo sin éxito;
+`"creado"`/`"pendiente"` significan seguir el polling.
 
 Todos los pagos van por canal QR (`pd_pick_channel()` siempre devuelve
 `qr`, se quitó CIP/Yape directo). El monto acreditado es el que

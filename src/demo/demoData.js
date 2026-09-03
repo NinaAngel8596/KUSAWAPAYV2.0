@@ -176,6 +176,6 @@ export const demoHistorial = HISTORIALES.al_dia;
 let _ts = null;
 export const crearPagoDemo  = () => {
   _ts = Date.now();
-  return { paymentId: -1, paymentUrl: null, referenceCode: "DEMO-REF", monto: null, demo: true };
+  return { paymentId: -1, paymentToken: null, webViewUrl: null, referenceCode: "DEMO-REF", monto: null, demo: true };
 };
 export const estadoPagoDemo = () => (!_ts || Date.now()-_ts < 5000) ? "pendiente" : "confirmado";

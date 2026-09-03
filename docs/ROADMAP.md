@@ -53,36 +53,42 @@ uno por separado. Un selector adentro de la app iría en contra de esa
 decisión de arquitectura (ver `docs/SECURITY.md`, "Modelo de
 autenticación"), así que no se construye.
 
-## Sprint 4 — Pago real con PagoDirecto (implementado, no wireado a la UI)
+## Sprint 4 — Pago real con PagoDirecto (activo en la UI)
 
-- [x] `api/pagos.ts` reescrito contra el contrato real de
-  `pagodirecto_crear_pago.php` / `pagodirecto_consultar_pago.php`
-  (`crearPagoQR(saleId, {companyId, tipoPago})`, `consultarEstadoPago`).
-  `processed_payment_id !== null` es la señal confiable de pago
-  confirmado, no `estado_pd`.
+- [x] `api/pagos.ts` reescrito contra el contrato real, verificado en
+  producción, de `pagodirecto_crear_pago.php` /
+  `pagodirecto_consultar_pago.php` (`crearPagoQR(saleId, {companyId,
+  tipoPago})`, `consultarEstadoPago`). Señal de pago confirmado
+  corregida a `estado_interno === "pagado"` (`processed_payment_id` no
+  se usa, aunque exista en la respuesta — así funciona el código real en
+  producción).
 - [x] `hooks/usePago.ts` reescrito para el nuevo shape de `Pago`
-  (`paymentId`, `paymentUrl`, `referenceCode`, `monto`).
-- [x] Autenticación de los endpoints de PagoDirecto resuelta: usan
-  `pd_auth_external_api()`, que valida contra el mismo registro de
-  `historial_api_keys.php` que ya usan `kp_historial`/`kp_login_codigo`
-  — **no** una key nueva de PagoDirecto. Ver `docs/API.md`.
+  (`paymentId`, `paymentToken`, `webViewUrl`, `referenceCode`, `monto`).
+- [x] Decisión de arquitectura: el APK llama a los proxies de WordPress
+  (`kp_pagodirecto_crear_pago`/`kp_pagodirecto_consultar_pago`), nunca
+  directo a `angel.jportales.com` con la API Key incrustada — esa key es
+  compartida con login/historial y un APK se puede decompilar. Ver
+  `docs/CHANGELOG.md` para el detalle completo de esta decisión.
 - [x] Fix del QR recortado en WebView: usar la variante
   `api.payins.pagodirecto.pe/payins/{token}` (pensada para WebView a
   pantalla completa), no `iframe.payins...` (pensada para `<iframe>`
-  embebido — sujeta a X-Frame-Options/CSP).
+  embebido — sujeta a X-Frame-Options/CSP). Se construye a mano con
+  `payment_token` mientras el backend no exponga `html_url`.
+- [x] `RealizarPagoScreen` reconectada a `usePago`: WebView de pantalla
+  completa con polling de estado, éxito/expirado/cancelado/error, y el
+  pago manual por Yape como respaldo colapsable debajo — mismo patrón
+  que ya tiene la web.
 - [ ] Falta que el backend agregue `html_url` (`api.payins...`) a la
   respuesta de `pagodirecto_crear_pago.php` — hoy solo devuelve
   `payment_url`/`iframe_url` (variante `iframe.payins...`).
-- [ ] Falta habilitar `kusawa.com.pe` (sin "app.") ante PagoDirecto para
-  el iframe embebido en la web — hoy solo `app.kusawa.com.pe` está
-  autorizado.
-
-**Decisión — primera versión de Play Store: pago solo informativo.**
-`RealizarPagoScreen` no usa `usePago` ni WebView; muestra únicamente los
-datos de Yape (`config/constants.ts` → `PAGO_INFO`) y pide confirmar el
-pago por WhatsApp con el asesor — igual que la primera versión de la
-app. El motor real de PagoDirecto queda implementado y listo para
-reactivar cuando se decida.
+- [x] Whitelist de `kusawa.com.pe` (sin "app.") ante PagoDirecto para el
+  iframe embebido en la web — confirmado habilitado por PagoDirecto el
+  02/09/2026.
+- [ ] **Pendiente:** este cambio de código no está en ningún build
+  subido a Play Console todavía. Antes de incluirlo en un build para
+  Prueba cerrada/producción, hay que actualizar la declaración
+  "Funciones financieras" en Play Console — ya no aplica la respuesta de
+  "app solo informativa" dada durante la preparación de la ficha.
 
 ## Publicación en Play Store (en curso)
 
@@ -113,7 +119,6 @@ reactivar cuando se decida.
 
 ## Sprints futuros (visión de producto)
 
-- Pagar cuotas (reactivar el motor de PagoDirecto ya implementado).
 - Notificaciones push.
 - Solicitar refinanciaciones.
 - Descargar contratos (PDF).
