@@ -395,11 +395,22 @@ Fix aplicado:
   de la librería.
 - `react-native-webview` actualizado 13.15.0 → 13.16.1 (parches
   posteriores, por si acaso).
-- **No verificado con un build real todavía** — la próxima vez que se
-  corra `eas build`, si vuelve a fallar con un error de Kotlin
-  mencionando `RNCWebViewManagerImpl.kt`, revisar si hace falta bajar
-  `kotlinVersion` más (ej. `1.9.22`) o pineario en
-  `android/gradle.properties` directamente.
+- **Corrección tras el primer intento real de build (03/09/2026):** fijar
+  `kotlinVersion: "1.9.24"` fue un error — el build ni siquiera llegó a
+  compilar el WebView, falló antes al configurar el proyecto: *"Can't
+  find KSP version for Kotlin version '1.9.24'. Supported versions are:
+  2.2.20, 2.2.10, 2.2.0, 2.1.21, 2.1.20, 2.1.10, 2.1.0, 2.0.21, 2.0.20,
+  2.0.10, 2.0.0"*. KSP (usado por el propio Expo Modules) no soporta
+  Kotlin por debajo de 2.0. Se quitó el override de `kotlinVersion` (y
+  el plugin `expo-build-properties` del `app.json`, aunque queda
+  instalado en `package.json` por si se necesita para otra cosa) —
+  el proyecto vuelve a compilar con el Kotlin por defecto de Expo SDK
+  54. La apuesta ahora es que el bug original de null-safety en
+  `RNCWebViewManagerImpl.kt` ya esté arreglado en `react-native-webview`
+  13.16.1 (no existía cuando se detectó el bug con 13.12.5). **Pendiente
+  de confirmar con un build real.** Si vuelve a fallar por null-safety
+  en ese archivo, el plan B es probar `kotlinVersion: "2.0.0"` (la
+  versión soportada más baja) en vez de quitar el override del todo.
 
 ## Incidente — pérdida de la carpeta local del proyecto
 
