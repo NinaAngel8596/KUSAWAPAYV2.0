@@ -47,7 +47,7 @@ export default function HomeClienteScreen({ route, navigation }: Props) {
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
 
-      <Header onLogout={confirmarLogout} />
+      <Header />
 
       <ScrollView style={s.scroll} contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.accent]} />}
