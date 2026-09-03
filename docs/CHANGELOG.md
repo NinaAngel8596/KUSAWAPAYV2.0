@@ -375,6 +375,26 @@ la sección de Contenido de la app — el APK pasaría a generar/mostrar un
 QR de pago real de un procesador externo (PagoDirecto) dentro de la
 propia app.
 
+## Fix — el pago no debería expirar por un límite inventado de la app
+
+Probando en un teléfono real: el QR se mostraba bien, pero pasados 5
+minutos desaparecía y la pantalla mostraba "no se detectó el pago",
+aunque el cliente quisiera pagar el mismo voucher más tarde (ej. horas
+después). Causa: `usePago` tenía un `POLL_TIMEOUT_MS` de 5 minutos
+propio de la app — al vencer, forzaba un estado `"timeout"` sin
+consultarle nada al backend, y `RealizarPagoScreen` ocultaba el WebView.
+Ese límite no existe en la web (`kpVerificarPagoQR` hace polling
+indefinido hasta que `estado_interno` deja de ser `creado`/`pendiente`)
+y no tiene ninguna relación con cuánto dura realmente válido el voucher
+en PagoDirecto.
+
+Fix: se quitó `POLL_TIMEOUT_MS` y el estado `"timeout"` por completo.
+`usePago` ahora sigue el polling sin límite de tiempo propio mientras la
+pantalla esté abierta — se detiene solo cuando `estado_interno` pasa a
+`pagado`/`expirado`/`cancelado`/`error` (lo decide PagoDirecto, no la
+app) o cuando el usuario navega fuera de la pantalla (cleanup del
+efecto). Mismo criterio que ya usa la web, probado en producción.
+
 ## Fix — "Bad Request" al abrir el QR (URL de WebView incorrecta)
 
 Al probar el `.apk` real en un teléfono, el botón "Pagar" generaba el

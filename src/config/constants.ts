@@ -6,8 +6,11 @@ export const APP_VERSION = "1.0.0";
 
 // Polling del estado de un pago QR (ver api/pagos.ts y hooks/usePago.ts).
 // 5s — mismo intervalo que usa kpVerificarPagoQR en la web de PagoDirecto.
+// A propósito no hay un POLL_TIMEOUT: el voucher de PagoDirecto puede
+// seguir siendo válido más tiempo del que el usuario deje esta pantalla
+// abierta; es el backend (estado_interno) quien decide cuándo expira,
+// no un límite inventado del lado de la app. Ver docs/CHANGELOG.md.
 export const POLL_INTERVAL_MS = 5000;
-export const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Pago manual por Yape — respaldo siempre visible debajo del pago real de
 // PagoDirecto en RealizarPagoScreen (mismo patrón que la web: QR primero,

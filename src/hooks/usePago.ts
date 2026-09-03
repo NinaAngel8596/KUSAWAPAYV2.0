@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { crearPagoQR, consultarEstadoPago } from "../api/pagos";
 import type { EstadoPago, TipoPago } from "../api/pagos";
-import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/constants";
+import { POLL_INTERVAL_MS } from "../config/constants";
 
 interface UsePagoOpciones {
   demo?: boolean;
@@ -12,8 +12,14 @@ interface UsePagoOpciones {
 
 /**
  * Crea el pago (voucher/QR real de PagoDirecto) para una venta y hace
- * polling de su estado hasta que se confirme, expire o se agote el tiempo
- * de espera. Usada por RealizarPagoScreen — ver docs/ROADMAP.md, Sprint 4.
+ * polling de su estado hasta que se confirme o el propio backend lo
+ * marque expirado/cancelado/con error. A propósito NO hay un timeout
+ * arbitrario del lado de la app: el voucher de PagoDirecto puede seguir
+ * siendo válido más allá de lo que dure esta pantalla abierta (mismo
+ * criterio que ya usa la web — ver docs/CHANGELOG.md, "Fix — el pago no
+ * debería expirar por un límite inventado de la app"). El polling se
+ * detiene solo cuando cambia de pantalla (cleanup del efecto) o cuando
+ * `estado_interno` deja de ser "creado"/"pendiente".
  */
 export function usePago(opciones: UsePagoOpciones = {}) {
   const { demo = false, saleId, companyId = 1, tipoPago = "cuota" } = opciones;
@@ -26,7 +32,6 @@ export function usePago(opciones: UsePagoOpciones = {}) {
   const [error, setError] = useState<string | null>(null);
 
   const intervalo = useRef<ReturnType<typeof setInterval> | null>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Crea el pago una vez que hay saleId.
   useEffect(() => {
@@ -65,7 +70,6 @@ export function usePago(opciones: UsePagoOpciones = {}) {
 
     const detener = () => {
       if (intervalo.current) clearInterval(intervalo.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
 
     const consultar = async () => {
@@ -83,10 +87,6 @@ export function usePago(opciones: UsePagoOpciones = {}) {
 
     consultar();
     intervalo.current = setInterval(consultar, POLL_INTERVAL_MS);
-    timeoutRef.current = setTimeout(() => {
-      setEstado((prev) => (prev === "pendiente" ? "timeout" : prev));
-      detener();
-    }, POLL_TIMEOUT_MS);
 
     return detener;
   }, [pagoId, demo]);

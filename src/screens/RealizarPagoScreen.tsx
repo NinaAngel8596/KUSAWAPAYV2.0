@@ -16,7 +16,6 @@ const MENSAJES_ESTADO: Record<string, string> = {
   expirado: "El código de pago venció. Genera uno nuevo para continuar.",
   cancelado: "Este pago fue cancelado.",
   error: "Ocurrió un problema al procesar el pago.",
-  timeout: "No detectamos tu pago a tiempo. Si ya pagaste, espera unos minutos o escribe a tu asesor.",
 };
 
 /**
@@ -38,7 +37,7 @@ export default function RealizarPagoScreen({ route, navigation }: Props) {
     tipoPago: "cuota",
   });
 
-  const finalizado = estado === "expirado" || estado === "cancelado" || estado === "error" || estado === "timeout";
+  const finalizado = estado === "expirado" || estado === "cancelado" || estado === "error";
 
   // Si el pago se generó pero algo salió mal después, muestra el respaldo
   // de Yape automáticamente en vez de dejar al usuario frente a un WebView roto.

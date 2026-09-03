@@ -37,7 +37,7 @@ export interface Pago {
   monto: string | null; // null en modo demo
 }
 
-export type EstadoPago = "pendiente" | "confirmado" | "expirado" | "cancelado" | "error" | "timeout";
+export type EstadoPago = "pendiente" | "confirmado" | "expirado" | "cancelado" | "error";
 export type TipoPago = "cuota" | "liquidacion";
 
 interface CrearPagoResponse {
