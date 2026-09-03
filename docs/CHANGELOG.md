@@ -375,6 +375,29 @@ la sección de Contenido de la app — el APK pasaría a generar/mostrar un
 QR de pago real de un procesador externo (PagoDirecto) dentro de la
 propia app.
 
+## Fix — "Bad Request" al abrir el QR (URL de WebView incorrecta)
+
+Al probar el `.apk` real en un teléfono, el botón "Pagar" generaba el
+voucher correctamente pero el WebView mostraba **"Bad Request"** en vez
+del QR. Causa: `webViewUrl` se armaba a mano con la variante
+`api.payins.pagodirecto.pe/payins/{token}` ("HTML directo" según la guía
+de PagoDirecto) — una URL que nunca se vio funcionar con un ejemplo
+real, solo se dedujo de la documentación. Esa URL le devuelve 400 al
+teléfono.
+
+Fix: `webViewUrl` ahora usa `payment_url`/`iframe_url` (variante
+`iframe.payins.pagodirecto.pe`) — la **misma** URL que ya está probada
+en producción en la web (ahí se carga dentro de un `<iframe>`). En el
+APK se carga como navegación directa del WebView (no como iframe
+embebido), lo cual no debería toparse con el bloqueo de
+X-Frame-Options: ese header solo bloquea que una página sea *embebida*
+en un `<iframe>` de otro origen, no que un WebView navegue directo a
+ella como documento principal. **Pendiente de confirmar visualmente**
+que la página se vea bien así (sin el contexto de iframe, por si algún
+script de esa página asume que tiene un padre) — si se ve rara o con
+elementos de más, la solución sería pedirle a PagoDirecto (Ana Bautista)
+un ejemplo real de la URL "HTML directo" en vez de seguir adivinando.
+
 ## Fix — WebView otra vez incluido en la compilación nativa Android
 
 Al activar el pago real (ver arriba) se detectó que `app.json` seguía

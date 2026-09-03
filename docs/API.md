@@ -117,17 +117,25 @@ en producción — la respuesta del proxy WP es la misma, tal cual):**
 }
 ```
 `html_url` (variante `api.payins.pagodirecto.pe/...`) **confirmado
-ausente** — sigue pendiente que el backend lo agregue. Mientras tanto
-`api/pagos.ts` construye esa URL a mano con `payment_token`.
+ausente** — sigue pendiente que el backend lo agregue.
 
-**Cómo se muestra el QR en el APK:** PagoDirecto ofrece dos URLs con el
-mismo `{token}`: `iframe.payins.pagodirecto.pe/...` (pensada para
-`<iframe>` embebido en web — sujeta a X-Frame-Options/CSP) y
-`api.payins.pagodirecto.pe/...` ("HTML directo", pensada explícitamente
-para apps móviles con WebView a pantalla completa, no sujeta a
-restricciones de framing). El APK usa la segunda
-(`Pago.webViewUrl`), cargada como navegación completa del `WebView` en
-`RealizarPagoScreen` — no embebida como iframe dentro de otro layout.
+**Cómo se muestra el QR en el APK (corregido tras probar en un teléfono
+real):** la guía de PagoDirecto describe dos URLs con el mismo
+`{token}`: `iframe.payins.pagodirecto.pe/...` (pensada para `<iframe>`
+embebido en web) y `api.payins.pagodirecto.pe/...` ("HTML directo",
+pensada según la guía para apps móviles con WebView). Se intentó
+construir esta segunda a mano con `payment_token`, pero **le devuelve
+"Bad Request" al APK** — nunca se vio un ejemplo real de esa URL
+funcionando, solo se dedujo de la documentación. `api/pagos.ts` ahora
+usa `payment_url`/`iframe_url` (la variante `iframe.payins...`, la
+misma que ya está probada en producción en la web) cargada como
+navegación completa del `WebView` en `RealizarPagoScreen` — no embebida
+como iframe. Un WebView que navega directo a una URL no debería
+toparse con X-Frame-Options (ese header solo bloquea ser embebido en un
+`<iframe>` de otro origen), pero queda pendiente confirmar que la
+página se vea bien completa fuera de su contexto de iframe habitual. Si
+no, la siguiente opción es pedirle a PagoDirecto un ejemplo real de la
+URL "HTML directo" en vez de seguir adivinando el formato.
 
 **Contrato de `consultarEstadoPago` (VERIFICADO 03/09/2026):**
 ```json

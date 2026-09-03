@@ -20,11 +20,18 @@ import type { ApiResult } from "../types";
 export interface Pago {
   paymentId: number;
   paymentToken: string | null; // null en modo demo
-  /** URL lista para cargar en un WebView de pantalla completa dedicada
-   * (variante api.payins.pagodirecto.pe — no sujeta a X-Frame-Options/CSP,
-   * a diferencia de iframe.payins.pagodirecto.pe pensada para <iframe> web).
-   * Construida a mano con paymentToken porque el backend aún no devuelve
-   * un campo html_url propio. null en modo demo. */
+  /** URL lista para cargar en el WebView de pantalla completa dedicada.
+   * Es `payment_url`/`iframe_url` (variante iframe.payins.pagodirecto.pe),
+   * la MISMA que ya usa la web dentro de un <iframe> — probada en
+   * producción. Se prefirió sobre construir a mano la variante
+   * api.payins.pagodirecto.pe ("HTML directo" según la guía de
+   * PagoDirecto): esa URL no está confirmada con ningún ejemplo real, y
+   * en la práctica devolvió "Bad Request" al probarla en el APK (ver
+   * docs/CHANGELOG.md). X-Frame-Options solo bloquea que una página sea
+   * EMBEBIDA dentro de un <iframe> de otro origen — no aplica cuando el
+   * WebView navega directo a la URL como documento principal, así que
+   * cargar iframe.payins... de esta forma no debería toparse con ese
+   * bloqueo. null en modo demo. */
   webViewUrl: string | null;
   referenceCode: string;
   monto: string | null; // null en modo demo
@@ -77,13 +84,6 @@ export interface CrearPagoOpciones {
   tipoPago?: TipoPago;
 }
 
-/** Construye la URL de PagoDirecto pensada para WebView a pantalla completa
- * en apps móviles (ver docs/API.md, "Hallazgo importante para el APK"). */
-function construirWebViewUrl(paymentToken: string | undefined | null): string | null {
-  if (!paymentToken) return null;
-  return `https://api.payins.pagodirecto.pe/payins/${paymentToken}`;
-}
-
 /** Crea el voucher/QR de pago para una venta. En modo demo no toca la red. */
 export async function crearPagoQR(saleId: number, opciones: CrearPagoOpciones = {}): Promise<ApiResult<Pago>> {
   const { demo = false, companyId = 1, tipoPago = "cuota" } = opciones;
@@ -105,7 +105,7 @@ export async function crearPagoQR(saleId: number, opciones: CrearPagoOpciones = 
     data: {
       paymentId: resp.payment_id,
       paymentToken: resp.payment_token ?? null,
-      webViewUrl: construirWebViewUrl(resp.payment_token),
+      webViewUrl: resp.payment_url ?? resp.iframe_url ?? null,
       referenceCode: resp.payment_reference_code ?? "",
       monto: resp.monto != null ? Number(resp.monto).toFixed(2) : null,
     },
