@@ -168,6 +168,39 @@ PagoDirecto confirma en el webhook (permite pagos parciales legítimos);
 PagoDirecto/el banco ya extorna automáticamente cualquier pago con monto
 distinto al del voucher.
 
+## `api/notificaciones.ts` — push token
+
+`registrarPushToken(cliente, pushToken, plataforma)` y
+`eliminarPushToken(cliente, pushToken)` llaman a los proxies WordPress
+`kp_push_token_registrar` / `kp_push_token_eliminar` con
+`sale_id`, `push_token`, `plataforma`. Nunca lanzan: devuelven `ok:false`.
+
+Proxy WordPress a crear (functions.php, mismo patrón que
+`kp_pagodirecto_crear_pago`; la API Key vive solo ahí):
+
+```php
+foreach (['registrar','eliminar'] as $accion) {
+  $cb = function() use ($accion) {
+    $r = wp_remote_post('https://angel.jportales.com/api/push_token.php', [
+      'timeout' => 15,
+      'headers' => ['X-API-Key' => KUSAWA_API_KEY],
+      'body'    => [
+        'accion'     => $accion,
+        'sale_id'    => (int)($_POST['sale_id'] ?? 0),
+        'push_token' => sanitize_text_field($_POST['push_token'] ?? ''),
+        'plataforma' => sanitize_text_field($_POST['plataforma'] ?? 'android'),
+      ],
+    ]);
+    wp_send_json(is_wp_error($r) ? ['ok'=>false] : json_decode(wp_remote_retrieve_body($r), true));
+  };
+  add_action("wp_ajax_kp_push_token_$accion", $cb);
+  add_action("wp_ajax_nopriv_kp_push_token_$accion", $cb);
+}
+```
+
+Envío de push desde el servidor: `POST https://exp.host/--/api/v2/push/send`
+con `{ "to": "<push_token>", "title": "...", "body": "...", "channelId": "promociones" }`.
+
 ## Hooks
 
 | Hook | Envuelve |

@@ -90,6 +90,16 @@ autenticación"), así que no se construye.
   "Funciones financieras" en Play Console — ya no aplica la respuesta de
   "app solo informativa" dada durante la preparación de la ficha.
 
+## Sprint 5 — Notificaciones y protección antirrobo (en curso)
+
+- [x] Recordatorios locales de cuota (3 días, 1 día, día de vencimiento).
+- [x] Cliente de push remoto (token) + `backend/push_token.php` para Julio.
+- [ ] Firebase/FCM (`google-services.json`) + proxies WP + panel de envío.
+- [ ] GPS antirrobo con consentimiento explícito (diseño pendiente de
+      decisión: ver riesgos de Play Store en la conversación).
+- [ ] Actualizar política de privacidad, Data Safety y declaraciones de
+      permisos en Play Console antes de publicar.
+
 ## Publicación en Play Store (en curso)
 
 - [x] Ícono (`assets/icon.png`) y adaptive icon regenerados como

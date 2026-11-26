@@ -13,6 +13,7 @@ import {
   eliminarSesion,
 } from "../storage/secureStorage";
 import { esCodigoDemo, demoClienteParaCodigo } from "../demo/demoData";
+import { cancelarRecordatorios } from "../notifications/notificaciones";
 import type { ApiResult, Cliente, ContratoActivo, SesionLogin } from "../types";
 
 interface LoginCodigoResponse {
@@ -56,6 +57,12 @@ export async function login(codigoAcceso: string): Promise<ApiResult<SesionLogin
 
 /** Cierra sesión y borra todo lo persistido en SecureStore. */
 export async function logout(): Promise<void> {
+  // Sin sesión no tiene sentido seguir recordando cuotas de ese contrato.
+  try {
+    await cancelarRecordatorios();
+  } catch {
+    /* no debe impedir cerrar sesión */
+  }
   await eliminarSesion();
 }
 

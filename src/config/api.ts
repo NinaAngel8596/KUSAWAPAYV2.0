@@ -15,4 +15,8 @@ export const WP_ACTIONS = {
   // reenvían a angel.jportales.com con X-API-Key. Ver docs/API.md.
   PAGODIRECTO_CREAR_PAGO: "kp_pagodirecto_crear_pago",
   PAGODIRECTO_CONSULTAR_PAGO: "kp_pagodirecto_consultar_pago",
+  // Push remoto: registra/borra el Expo push token del dispositivo para el
+  // contrato. Proxy WP -> angel.jportales.com/api/push_token.php (ver docs/API.md).
+  PUSH_TOKEN_REGISTRAR: "kp_push_token_registrar",
+  PUSH_TOKEN_ELIMINAR: "kp_push_token_eliminar",
 } as const;

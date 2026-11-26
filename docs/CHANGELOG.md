@@ -466,3 +466,33 @@ conversación. **Lección:** faltaba `git push` regular durante el Sprint 4
 y la preparación de Play Store — todo ese trabajo vivía solo en la
 carpeta local. A partir de ahora, commitear y pushear con cada cambio
 significativo, no solo al final de un sprint.
+
+## Notificaciones: recordatorios locales + push remoto (cliente)
+
+- **Recordatorios locales de cuota** (`src/notifications/notificaciones.ts`,
+  `src/hooks/useNotificaciones.ts`): al cargar el Home se programan en el
+  teléfono avisos 3 días antes, 1 día antes y el día del vencimiento
+  (09:00 hora local) para las próximas 3 cuotas no pagadas. No requieren
+  servidor, Firebase ni conexión. Se reprograman en cada carga del
+  dashboard (idempotente) y se cancelan al cerrar sesión o al terminar el
+  crédito.
+- **Permiso**: primero una explicación propia ("¿Quieres que te avisemos
+  antes de que venza tu cuota y de nuestras promociones?") y recién si el
+  cliente acepta se lanza el diálogo del sistema (Android 13+). Si lo
+  deniega, no se insiste.
+- **Push remoto (promociones)**: la app obtiene el Expo push token y lo
+  registra vía proxy WordPress (`kp_push_token_registrar` /
+  `kp_push_token_eliminar`) en `angel.jportales.com/api/push_token.php`
+  (nuevo: `backend/push_token.php` + `backend/push_token.sql`, para Julio).
+  Es best-effort: si falta Firebase o el backend, la app sigue igual.
+- **Pendiente para que el push remoto funcione de verdad**: (1) proyecto
+  Firebase + `google-services.json` + credenciales FCM subidas a EAS,
+  (2) Julio sube la tabla y el endpoint, (3) crear los dos proxies en
+  WordPress (ver docs/API.md), (4) un script/panel que envíe a la Expo
+  Push API. Hasta entonces solo funcionan los recordatorios locales.
+- **Seguridad**: el `token` de login hoy es aleatorio y el backend no lo
+  valida, así que `push_token.php` identifica el contrato solo por
+  `sale_id`. Riesgo bajo (solo permitiría recibir avisos de otro
+  contrato), pero conviene validar sesión en el backend más adelante.
+- Dependencias nuevas: `expo-notifications ~0.32.17`, `expo-constants
+  ~18.0.14`. **Requiere un build nuevo** (cambia código nativo).

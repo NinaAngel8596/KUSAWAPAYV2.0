@@ -6,6 +6,7 @@ import {
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../context/AuthContext";
 import { useContrato } from "../hooks/useContrato";
+import { useNotificaciones } from "../hooks/useNotificaciones";
 import Header from "../components/Header";
 import EstadoCredito from "../components/EstadoCredito";
 import LoadingOverlay from "../components/LoadingOverlay";
@@ -19,6 +20,7 @@ export default function HomeClienteScreen({ route, navigation }: Props) {
   const { cliente }  = route.params;
   const { logout }   = useAuth();
   const { dashboard, loading, refreshing, error, refresh } = useContrato(cliente);
+  useNotificaciones(cliente, dashboard);
 
   useEffect(() => {
     if (error) Alert.alert("Error", error);
